@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIMAKSAW-SMK | Sistem Cerdas Analisis Kinerja Sekolah</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #020617; color: #f8fafc; }
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.4);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+        }
+        .glass-header {
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .nav-item.active {
+            background: linear-gradient(90deg, rgba(59,130,246,0.15) 0%, transparent 100%);
+            border-left: 4px solid #3b82f6;
+            color: #60a5fa;
+        }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #0f172a; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #475569; }
+        .bg-cyber {
+            background-image: radial-gradient(circle at 50% 50%, rgba(59, 130, 246, 0.08) 0%, transparent 60%),
+                              linear-gradient(0deg, #020617 0%, #0f172a 100%);
+        }
+        .animate-pulse-slow { animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+    </style>
+</head>
+<body class="bg-slate-950 overflow-hidden flex h-screen w-screen text-slate-200">
+
+    <div id="messageBox" class="fixed inset-0 z-[100] flex items-center justify-center hidden">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeMessageBox()"></div>
+        <div class="glass-panel p-6 rounded-xl border border-slate-700/50 shadow-2xl relative z-10 w-[90%] max-w-sm flex flex-col items-center text-center transform scale-95 transition-transform duration-300" id="messageBoxContent">
+            <div id="messageBoxIcon" class="w-16 h-16 rounded-full flex items-center justify-center mb-4 text-3xl"></div>
+            <h3 id="messageBoxTitle" class="text-lg font-bold text-white mb-2"></h3>
+            <p id="messageBoxText" class="text-sm text-slate-300 mb-6"></p>
+            <button onclick="closeMessageBox()" class="w-full bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-lg transition font-medium border border-slate-600">Tutup</button>
+        </div>
+    </div>
+
+    <div id="login-page" class="absolute inset-0 z-50 flex flex-col items-center justify-center bg-cyber transition-opacity duration-500">
+        <div class="glass-panel p-10 rounded-2xl shadow-2xl w-full max-w-md border border-slate-700/50 relative overflow-hidden mx-4">
+            <div class="absolute top-0 right-0 -mr-8 -mt-8 w-32 h-32 bg-blue-500 rounded-full mix-blend-screen filter blur-3xl opacity-20 animate-pulse-slow"></div>
+            <div class="absolute bottom-0 left-0 -ml-8 -mb-8 w-32 h-32 bg-purple-500 rounded-full mix-blend-screen filter blur-3xl opacity-20 animate-pulse-slow"></div>
+            
+            <div class="text-center mb-8 relative z-10">
+                <div class="w-20 h-20 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl mx-auto flex items-center justify-center shadow-[0_0_20px_rgba(59,130,246,0.3)] mb-4 transform rotate-3">
+                    <i class="fas fa-microchip text-4xl text-white -rotate-3"></i>
+                </div>
+                <h1 class="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-400 tracking-wide">SIMAKSAW-SMK</h1>
+                <p class="text-slate-400 text-sm mt-2">Sistem Pengambilan Keputusan Strategis berbasis SAW</p>
+                <p class="text-blue-400 font-bold mt-1 text-sm tracking-widest uppercase">SMK Bisa!</p>
+            </div>
+            
+            <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-5 relative z-10">
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">Level Akses Pengguna</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><i class="fas fa-user-shield text-slate-500"></i></div>
+                        <select id="userLevel" class="bg-slate-900/80 border border-slate-700 text-slate-200 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full pl-10 p-2.5 outline-none appearance-none transition">
+                            <option value="Super Admin">Super Admin</option>
+                            <option value="Kepala Sekolah">Kepala Sekolah</option>
+                            <option value="Operator Sekolah">Operator Sekolah</option>
+                            <option value="Tim Manajemen L1 (Wakasek)">Tim Manajemen Level 1 (Wakasek)</option>
+                            <option value="Tim Manajemen L2">Tim Manajemen Level 2 (Kajur, Ka TU)</option>
+                            <option value="Guru & Siswa">Guru dan Siswa</option>
+                            <option value="Stakeholder">Stakeholder (DUDI / Disdik)</option>
+                            <option value="Masyarakat Umum">Masyarakat Umum</option>
+                        </select>
+                        <div class="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none"><i class="fas fa-chevron-down text-slate-500 text-xs"></i></div>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">ID Pengguna</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><i class="fas fa-id-card text-slate-500"></i></div>
+                        <input type="text" id="userId" class="bg-slate-900/80 border border-slate-700 text-white text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full pl-10 p-2.5 outline-none transition" placeholder="Masukkan ID" required>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">Kata Sandi</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><i class="fas fa-lock text-slate-500"></i></div>
+                        <input type="password" id="userPass" class="bg-slate-900/80 border border-slate-700 text-white text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full pl-10 p-2.5 outline-none transition" placeholder="••••••••" required>
+                    </div>
+                </div>
+                
+                <p id="loginError" class="text-red-400 text-xs hidden text-center bg-red-900/30 py-2 rounded border border-red-800/50">Kredensial salah! Silakan cek kembali.</p>
+                
+                <button type="submit" class="w-full text-white bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 focus:ring-4 focus:outline-none focus:ring-blue-800 font-medium rounded-lg text-sm px-5 py-3 text-center shadow-lg shadow-blue-900/50 transition transform hover:-translate-y-0.5 mt-4">
+                    Masuk ke Sistem <i class="fas fa-arrow-right ml-2"></i>
+                </button>
+            </form>
+
+            <div class="mt-6 border-t border-slate-700/50 pt-4 relative z-10">
+                <button type="button" onclick="toggleDemoAccounts()" class="text-xs text-blue-400 hover:text-blue-300 flex items-center justify-center w-full transition">
+                    <i class="fas fa-info-circle mr-1"></i> Lihat Daftar Akun Demo
+                </button>
+                <div id="demoAccounts" class="hidden mt-3 bg-slate-900/80 rounded-lg p-3 border border-slate-700 text-[10px] text-slate-300 max-h-32 overflow-y-auto custom-scrollbar shadow-inner">
+                    <table class="w-full text-left border-collapse">
+                        <thead><tr class="border-b border-slate-700 text-slate-400"><th class="pb-1">Level</th><th class="pb-1">ID</th><th class="pb-1">Pass</th></tr></thead>
+                        <tbody class="divide-y divide-slate-800">
+                            <tr class="hover:bg-slate-800"><td class="py-1">Super Admin</td><td>admin</td><td>admin123</td></tr>
+                            <tr class="hover:bg-slate-800"><td class="py-1">Kepsek</td><td>kepsek</td><td>kepsek123</td></tr>
+                            <tr class="hover:bg-slate-800"><td class="py-1">Operator</td><td>operator</td><td>op123</td></tr>
+                            <tr class="hover:bg-slate-800"><td class="py-1">Wakasek (L1)</td><td>wakasek</td><td>waka123</td></tr>
+                            <tr class="hover:bg-slate-800"><td class="py-1">Kajur (L2)</td><td>kajur</td><td>kajur123</td></tr>
+                            <tr class="hover:bg-slate-800"><td class="py-1">Guru/Siswa</td><td>guru</td><td>guru123</td></tr>
+                            <tr class="hover:bg-slate-800"><td class="py-1">Stakeholder</td><td>dudi</td><td>dudi123</td></tr>
+                            <tr class="hover:bg-slate-800"><td class="py-1">Umum</td><td>tamu</td><td>tamu123</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="app-container" class="w-full h-full flex opacity-0 hidden transition-opacity duration-500">
+        
+        <!-- SIDEBAR -->
+        <aside id="sidebar" class="w-64 glass-panel border-r border-slate-800 flex flex-col transition-all duration-300 z-30 h-full absolute md:relative -translate-x-full md:translate-x-0 shrink-0">
+            <div class="h-16 flex items-center px-6 border-b border-slate-800 shrink-0">
+                <i class="fas fa-microchip text-blue-500 text-xl mr-3"></i>
+                <div class="flex flex-col">
+                    <h1 class="text-sm font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-400 tracking-wider leading-tight">SIMAKSAW-SMK</h1>
+                    <span class="text-[10px] text-blue-400 font-bold tracking-widest uppercase">SMK BISA!</span>
+                </div>
+            </div>
+            
+            <nav class="flex-1 overflow-y-auto custom-scrollbar py-4 space-y-1">
+                <a href="#" onclick="switchView('dashboard')" id="nav-dashboard" class="nav-item active flex items-center px-4 py-3 text-slate-300 hover:bg-blue-600/10 transition mx-2 rounded-lg">
+                    <i class="fas fa-chart-line w-6 text-center"></i> <span class="font-medium text-sm ml-2">Dashboard</span>
+                </a>
+                
+                <div class="px-4 py-2 mt-2">
+                    <p class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Modul Sistem</p>
+                </div>
+                
+                <a href="#" onclick="switchView('input')" id="nav-input" class="nav-item flex items-center px-4 py-3 text-slate-300 hover:bg-blue-600/10 transition mx-2 rounded-lg">
+                    <i class="fas fa-database w-6 text-center"></i> <span class="font-medium text-sm ml-2">Input Data</span>
+                </a>
+                <a href="#" onclick="switchView('scanning')" id="nav-scanning" class="nav-item flex items-center px-4 py-3 text-slate-300 hover:bg-blue-600/10 transition mx-2 rounded-lg">
+                    <i class="fas fa-satellite-dish w-6 text-center text-emerald-400"></i> <span class="font-medium text-sm ml-2">Env. Scanning</span>
+                </a>
+                <a href="#" onclick="switchView('formulation')" id="nav-formulation" class="nav-item flex items-center px-4 py-3 text-slate-300 hover:bg-blue-600/10 transition mx-2 rounded-lg">
+                    <i class="fas fa-lightbulb w-6 text-center"></i> <span class="font-medium text-sm ml-2">Strategy Formulation</span>
+                </a>
+                <a href="#" onclick="switchView('implementation')" id="nav-implementation" class="nav-item flex items-center px-4 py-3 text-slate-300 hover:bg-blue-600/10 transition mx-2 rounded-lg">
+                    <i class="fas fa-cogs w-6 text-center"></i> <span class="font-medium text-sm ml-2">Strategy Implementation</span>
+                </a>
+                <a href="#" onclick="switchView('evaluation')" id="nav-evaluation" class="nav-item flex items-center px-4 py-3 text-slate-300 hover:bg-blue-600/10 transition mx-2 rounded-lg">
+                    <i class="fas fa-tasks w-6 text-center"></i> <span class="font-medium text-sm ml-2">Evaluation & Control</span>
+                </a>
+                <a href="#" onclick="switchView('feedback')" id="nav-feedback" class="nav-item flex items-center px-4 py-3 text-slate-300 hover:bg-blue-600/10 transition mx-2 rounded-lg">
+                    <i class="fas fa-comments w-6 text-center"></i> <span class="font-medium text-sm ml-2">Feedback & Learning</span>
+                </a>
+                
+                <div class="px-4 py-2 mt-2 border-t border-slate-800">
+                    <p class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Laporan & Berkas</p>
+                </div>
+                
+                <a href="#" onclick="switchView('output')" id="nav-output" class="nav-item flex items-center px-4 py-3 text-slate-300 hover:bg-blue-600/10 transition mx-2 rounded-lg">
+                    <i class="fas fa-file-export w-6 text-center"></i> <span class="font-medium text-sm ml-2">Output Laporan</span>
+                </a>
+                <a href="#" onclick="switchView('download')" id="nav-download" class="nav-item flex items-center px-4 py-3 text-slate-300 hover:bg-blue-600/10 transition mx-2 rounded-lg">
+                    <i class="fas fa-download w-6 text-center text-blue-400"></i> <span class="font-medium text-sm ml-2">Download</span>
+                </a>
+
+                <!-- KELOMPOK PENGATURAN (KHUSUS SUPER ADMIN) -->
+                <div id="section-pengaturan" class="px-4 py-2 mt-2 border-t border-slate-800" style="display: none;">
+                    <p class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Pengaturan</p>
+                </div>
+                
+                <a href="#" onclick="switchView('config-ai')" id="nav-config-ai" class="nav-item flex items-center px-4 py-3 text-slate-300 hover:bg-blue-600/10 transition mx-2 rounded-lg relative" style="display: none;">
+                    <i class="fas fa-brain w-6 text-center text-yellow-400"></i> <span class="font-medium text-sm ml-2">Konfigurasi AI</span>
+                    <span class="absolute right-4 w-2 h-2 rounded-full bg-yellow-500 shadow-[0_0_5px_#eab308]"></span>
+                </a>
+
+                <a href="#" onclick="switchView('user-management')" id="nav-user-management" class="nav-item flex items-center px-4 py-3 text-slate-300 hover:bg-blue-600/10 transition mx-2 rounded-lg relative" style="display: none;">
+                    <i class="fas fa-users-cog w-6 text-center text-red-400"></i> <span class="font-medium text-sm ml-2">Manajemen User</span>
+                    <span class="absolute right-4 w-2 h-2 rounded-full bg-red-500 shadow-[0_0_5px_#ef4444]"></span>
+                </a>
+            </nav>
+            
+            <div class="p-4 border-t border-slate-800 bg-slate-900/50 shrink-0">
+                <div class="flex items-center">
+                    <img src="https://ui-avatars.com/api/?name=Rajiman&background=3b82f6&color=fff" id="userAvatar" alt="User" class="w-10 h-10 rounded-full border border-slate-600 shadow-lg">
+                    <div class="ml-3 overflow-hidden">
+                        <p class="text-sm font-medium text-white truncate" id="displayUserName">Rajiman</p>
+                        <p class="text-[10px] text-blue-400 truncate" id="displayUserLevel">Super Admin</p>
+                    </div>
+                </div>
+                <button onclick="logout()" class="mt-4 w-full py-2 bg-slate-800 hover:bg-red-600/80 text-slate-300 hover:text-white rounded text-sm transition flex items-center justify-center border border-slate-700 hover:border-red-500">
+                    <i class="fas fa-sign-out-alt mr-2"></i> Keluar
+                </button>
+            </div>
+        </aside>
+
+        <div class="flex-1 flex flex-col h-full overflow-hidden relative w-full bg-[#020617]">
+            <div id="mobile-overlay" class="fixed inset-0 bg-black/60 z-20 hidden md:hidden backdrop-blur-sm" onclick="toggleSidebar()"></div>
+
+            <header class="glass-header h-16 flex items-center justify-between px-4 lg:px-6 z-10 w-full shrink-0 shadow-sm">
+                <div class="flex items-center gap-4">
+                    <button onclick="toggleSidebar()" class="text-slate-300 hover:text-white focus:outline-none md:hidden">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                    <div class="flex flex-col border-l-2 border-blue-500 pl-3">
+                        <h2 class="text-sm md:text-base font-bold text-white tracking-wide uppercase shadow-black drop-shadow-md">SMK NEGERI 1 CONTOH</h2>
+                        <span id="pageTitle" class="text-xs text-blue-300 font-medium block">Dashboard Utama</span>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-4">
+                    <div class="hidden md:flex relative">
+                        <input type="text" placeholder="Cari modul..." class="bg-slate-900 border border-slate-700 rounded-full py-1.5 pl-4 pr-10 text-sm text-white focus:outline-none focus:border-blue-500 w-48 transition-all focus:w-64">
+                        <i class="fas fa-search absolute right-3 top-2 text-slate-500 text-sm"></i>
+                    </div>
+                    <button class="relative text-slate-300 hover:text-white transition">
+                        <i class="fas fa-bell text-lg"></i>
+                        <span class="absolute -top-1 -right-1 bg-red-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full border border-slate-900">3</span>
+                    </button>
+                </div>
+            </header>
+
+            <main class="flex-1 overflow-y-auto custom-scrollbar p-4 lg:p-6 w-full relative">
+                
+                <div id="view-dashboard" class="view-section space-y-6">
+                    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                        <div class="glass-panel p-4 rounded-xl flex items-center gap-3 border-l-4 border-blue-500 hover:bg-slate-800/80 transition cursor-default">
+                            <div class="w-10 h-10 rounded-full bg-blue-500/20 flex items-center justify-center text-blue-400 shrink-0 shadow-[0_0_10px_rgba(59,130,246,0.2)]"><i class="fas fa-users"></i></div>
+                            <div><p class="text-[10px] text-slate-400 uppercase tracking-wider">Siswa</p><h4 class="text-xl font-bold text-white">1,245</h4></div>
+                        </div>
+                        <div class="glass-panel p-4 rounded-xl flex items-center gap-3 border-l-4 border-purple-500 hover:bg-slate-800/80 transition">
+                            <div class="w-10 h-10 rounded-full bg-purple-500/20 flex items-center justify-center text-purple-400 shrink-0 shadow-[0_0_10px_rgba(168,85,247,0.2)]"><i class="fas fa-chalkboard-teacher"></i></div>
+                            <div><p class="text-[10px] text-slate-400 uppercase tracking-wider">Guru</p><h4 class="text-xl font-bold text-white">86</h4></div>
+                        </div>
+                        <div class="glass-panel p-4 rounded-xl flex items-center gap-3 border-l-4 border-green-500 hover:bg-slate-800/80 transition">
+                            <div class="w-10 h-10 rounded-full bg-green-500/20 flex items-center justify-center text-green-400 shrink-0 shadow-[0_0_10px_rgba(16,185,129,0.2)]"><i class="fas fa-building"></i></div>
+                            <div><p class="text-[10px] text-slate-400 uppercase tracking-wider">Sarpras</p><h4 class="text-xl font-bold text-white">42</h4></div>
+                        </div>
+                        <div class="glass-panel p-4 rounded-xl flex items-center gap-3 border-l-4 border-yellow-500 hover:bg-slate-800/80 transition">
+                            <div class="w-10 h-10 rounded-full bg-yellow-500/20 flex items-center justify-center text-yellow-400 shrink-0 shadow-[0_0_10px_rgba(245,158,11,0.2)]"><i class="fas fa-door-open"></i></div>
+                            <div><p class="text-[10px] text-slate-400 uppercase tracking-wider">Rombel</p><h4 class="text-xl font-bold text-white">36</h4></div>
+                        </div>
+                        <div class="glass-panel p-4 rounded-xl flex items-center gap-3 border-l-4 border-pink-500 hover:bg-slate-800/80 transition">
+                            <div class="w-10 h-10 rounded-full bg-pink-500/20 flex items-center justify-center text-pink-400 shrink-0 shadow-[0_0_10px_rgba(236,72,153,0.2)]"><i class="fas fa-laptop-code"></i></div>
+                            <div><p class="text-[10px] text-slate-400 uppercase tracking-wider">Jurusan</p><h4 class="text-xl font-bold text-white">6</h4></div>
+                        </div>
+                        <div class="glass-panel p-4 rounded-xl flex items-center gap-3 border-l-4 border-cyan-500 hover:bg-slate-800/80 transition">
+                            <div class="w-10 h-10 rounded-full bg-cyan-500/20 flex items-center justify-center text-cyan-400 shrink-0 shadow-[0_0_10px_rgba(6,182,212,0.2)]"><i class="fas fa-project-diagram"></i></div>
+                            <div><p class="text-[10px] text-slate-400 uppercase tracking-wider">Prog. Studi</p><h4 class="text-xl font-bold text-white">3</h4></div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="glass-panel p-5 rounded-xl flex flex-col border border-slate-700/50">
+                            <h3 class="text-lg font-medium mb-4 pb-2 border-b border-slate-700 flex items-center">
+                                <i class="fas fa-chart-bar text-blue-400 mr-2"></i> Pencapaian 8 SNP tiap jurusan
+                            </h3>
+                            <div class="relative w-full h-[300px]">
+                                <canvas id="sawChart"></canvas>
+                            </div>
+                        </div>
+                        
+                        <div class="glass-panel p-5 rounded-xl flex flex-col border border-slate-700/50">
+                            <h3 class="text-lg font-medium mb-4 pb-2 border-b border-slate-700 flex items-center">
+                                <i class="fas fa-crosshairs text-purple-400 mr-2"></i> Analisis SWOT Sekolah
+                            </h3>
+                            <div class="flex flex-col md:flex-row gap-4 items-center">
+                                <div class="relative w-full md:w-1/2 h-[250px] flex justify-center items-center">
+                                    <canvas id="swotChart"></canvas>
+                                </div>
+                                <div class="w-full md:w-1/2 flex flex-col gap-2 text-xs">
+                                    <div class="bg-slate-900/50 p-3 rounded-lg border-l-2 border-green-500 shadow-inner">
+                                        <div class="font-bold text-green-400 mb-1 flex items-center"><i class="fas fa-arrow-up mr-1"></i> Strengths</div>
+                                        <p class="text-slate-300 leading-tight">Fasilitas lab standar industri, lokasi strategis di pusat kota.</p>
+                                    </div>
+                                    <div class="bg-slate-900/50 p-3 rounded-lg border-l-2 border-red-500 shadow-inner">
+                                        <div class="font-bold text-red-400 mb-1 flex items-center"><i class="fas fa-arrow-down mr-1"></i> Weaknesses</div>
+                                        <p class="text-slate-300 leading-tight">Rasio guru produktif jurusan teknik masih kurang, serapan menurun.</p>
+                                    </div>
+                                    <div class="bg-slate-900/50 p-3 rounded-lg border-l-2 border-blue-500 shadow-inner">
+                                        <div class="font-bold text-blue-400 mb-1 flex items-center"><i class="fas fa-star mr-1"></i> Opportunities</div>
+                                        <p class="text-slate-300 leading-tight">Kebijakan Link & Match DUDI, pertumbuhan industri IT.</p>
+                                    </div>
+                                    <div class="bg-slate-900/50 p-3 rounded-lg border-l-2 border-yellow-500 shadow-inner">
+                                        <div class="font-bold text-yellow-400 mb-1 flex items-center"><i class="fas fa-exclamation-triangle mr-1"></i> Threats</div>
+                                        <p class="text-slate-300 leading-tight">Persaingan ketat SMK swasta, perubahan teknologi cepat.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="glass-panel p-5 rounded-xl col-span-1 lg:col-span-2 relative overflow-hidden border border-blue-800/50 shadow-[0_0_15px_rgba(30,58,138,0.3)]">
+                            <div class="absolute top-0 right-0 p-4 opacity-10"><i class="fas fa-robot text-8xl text-blue-500"></i></div>
+                            <h3 class="text-lg font-medium mb-3 flex items-center"><i class="fas fa-magic text-blue-400 mr-2"></i> Insight & Rekomendasi AI</h3>
+                            <div class="bg-blue-900/20 p-4 rounded-lg border border-blue-500/30 text-sm leading-relaxed text-slate-200 relative z-10 shadow-inner backdrop-blur-sm">
+                                <p class="mb-2"><span class="font-bold text-blue-300">Hasil Analisis:</span> Jurusan <b>TKJ</b> memiliki nilai preferensi tertinggi (0.87) didukung oleh infrastruktur kuat. Namun, <b>Otomotif</b> tertinggal (0.60) karena kurangnya guru produktif tersertifikasi.</p>
+                                <p><span class="font-bold text-blue-300">Rekomendasi Tindakan:</span> 
+                                <ul class="list-disc pl-5 mt-1 space-y-1 text-slate-300">
+                                    <li>Fokus anggaran RKAS tahun ini untuk sertifikasi guru Otomotif.</li>
+                                    <li>Gunakan kekuatan lab TKJ untuk memulai program *Teaching Factory* (BLUD) guna meningkatkan pendapatan sekolah.</li>
+                                </ul></p>
+                            </div>
+                        </div>
+
+                        <div class="glass-panel p-5 rounded-xl col-span-1 border border-slate-700/50">
+                            <h3 class="text-sm font-medium mb-4 flex justify-between items-center pb-2 border-b border-slate-700">
+                                <span><i class="fas fa-history text-slate-400 mr-2"></i> Log Aktivitas</span>
+                                <span class="text-xs text-blue-400 hover:underline cursor-pointer">Lihat Semua</span>
+                            </h3>
+                            <div class="space-y-4 overflow-y-auto h-[150px] custom-scrollbar pr-2 text-sm">
+                                <div class="flex gap-3">
+                                    <div class="mt-1 w-2 h-2 rounded-full bg-green-500 shrink-0 shadow-[0_0_5px_#22c55e]"></div>
+                                    <div>
+                                        <p class="text-slate-200">Upload Data Dapodik V.2</p>
+                                        <p class="text-xs text-slate-400">Oleh: Operator (Andi) • Hari ini, 09:15</p>
+                                    </div>
+                                </div>
+                                <div class="flex gap-3">
+                                    <div class="mt-1 w-2 h-2 rounded-full bg-blue-500 shrink-0 shadow-[0_0_5px_#3b82f6]"></div>
+                                    <div>
+                                        <p class="text-slate-200">Update Bobot W (Sarpras)</p>
+                                        <p class="text-xs text-slate-400">Oleh: Wakasek 1 (Budi) • Kemarin, 14:30</p>
+                                    </div>
+                                </div>
+                                <div class="flex gap-3">
+                                    <div class="mt-1 w-2 h-2 rounded-full bg-purple-500 shrink-0 shadow-[0_0_5px_#a855f7]"></div>
+                                    <div>
+                                        <p class="text-slate-200">Generate AI Analisis RKT</p>
+                                        <p class="text-xs text-slate-400">Oleh: Kepsek (Drs. X) • Kemarin, 10:00</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="view-input" class="view-section hidden space-y-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 border-b border-slate-700 pb-2 gap-3">
+                        <h2 class="text-2xl font-bold">Manajemen Data Input</h2>
+                        <button onclick="syncData()" class="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white px-5 py-2 rounded-lg flex items-center transition shadow-[0_0_15px_rgba(59,130,246,0.4)] text-sm font-bold transform hover:-translate-y-0.5">
+                            <i class="fas fa-sync-alt mr-2"></i> Sinkron Data
+                        </button>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Panel 1 -->
+                        <div class="glass-panel p-6 rounded-xl border border-slate-700 hover:border-blue-500/50 transition bg-slate-900/30 flex flex-col">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-md font-medium"><i class="fas fa-file-excel text-green-500 mr-2"></i> Data Profil Sekolah</h3>
+                                <span class="bg-green-500/10 text-green-400 text-xs px-2 py-1 rounded border border-green-500/30">.xlsx / .csv</span>
+                            </div>
+                            <p class="text-sm text-slate-400 mb-4 flex-1">Upload data tarikan dari Dapodik (Siswa, Guru, Rombel).</p>
+                            <div class="mt-auto"><input type="file" class="block w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer"></div>
+                        </div>
+
+                        <!-- Panel 2 -->
+                        <div class="glass-panel p-6 rounded-xl border border-slate-700 hover:border-purple-500/50 transition bg-slate-900/30 flex flex-col">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-md font-medium"><i class="fas fa-balance-scale text-purple-400 mr-2"></i> Dokumen Parameter SAW</h3>
+                                <span class="bg-green-500/10 text-green-400 text-xs px-2 py-1 rounded border border-green-500/30">.xlsx</span>
+                            </div> 
+                            <p class="text-sm text-slate-400 mb-4 flex-1">Upload Kriteria, Bobot W, dan Atribut dari 8 SNP.</p>
+                            <div class="mt-auto"><input type="file" class="block w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-purple-600 file:text-white hover:file:bg-purple-500 cursor-pointer"></div>
+                        </div>
+
+                        <!-- Panel 3: Env Scanning -->
+                        <div class="glass-panel p-6 rounded-xl border border-slate-700 hover:border-red-500/50 transition bg-slate-900/30 flex flex-col">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="text-md font-medium"><i class="fas fa-globe text-red-400 mr-2"></i> Dok. Env. Scanning</h3>
+                                <span class="bg-red-500/10 text-red-400 text-xs px-2 py-1 rounded border border-red-500/30">.xlsx</span>
+                            </div>
+                            <p class="text-sm text-slate-400 mb-4 flex-1">Upload dokumen analisis lingkungan sekolah yang valid.</p>
+                            <div class="space-y-3 mt-auto">
+                                <select class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-sm text-white focus:border-red-500 outline-none transition shadow-inner">
+                                    <option value="">-- Pilih Jenis Dokumen --</option>
+                                    <option value="Rapor Pendidikan">Rapor Pendidikan (Mutu)</option>
+                                    <option value="RKAS">RKAS (Anggaran)</option>
+                                    <option value="Sarpras">Inventaris Sarpras</option>
+                                </select>
+                                <input type="file" accept=".xlsx" class="block w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-red-600 file:text-white hover:file:bg-red-500 cursor-pointer">
+                            </div>
+                        </div>
+
+                        <!-- Panel 4: Feedback Periode Sebelumnya -->
+                        <div class="glass-panel p-6 rounded-xl border border-slate-700 hover:border-amber-500/50 transition bg-slate-900/30 flex flex-col">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-md font-medium"><i class="fas fa-history text-amber-400 mr-2"></i> Laporan Feedback Lama</h3>
+                                <span class="bg-amber-500/10 text-amber-400 text-xs px-2 py-1 rounded border border-amber-500/30">.pdf / .xlsx</span>
+                            </div>
+                            <p class="text-sm text-slate-400 mb-4 flex-1">Input laporan Feedback & Learning periode sebelumnya sebagai referensi rujukan perbaikan oleh AI.</p>
+                            <div class="mt-auto"><input type="file" class="block w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-amber-600 file:text-white hover:file:bg-amber-500 cursor-pointer"></div>
+                        </div>
+                    </div>
+
+                    <!-- Panel Kriteria & Bobot (Muncul setelah Sinkron) -->
+                    <div id="panel-kriteria-bobot" class="hidden glass-panel rounded-xl p-5 flex flex-col border border-slate-700/50 bg-slate-900/30 mt-6">
+                        <h3 class="font-medium text-emerald-400 mb-4 flex items-center"><i class="fas fa-list-ol mr-2"></i> Kriteria & Bobot 8 Standar Nasional Pendidikan (SNP)</h3>
+                        <p class="text-xs text-slate-400 mb-3"><i class="fas fa-info-circle mr-1"></i> Data di bawah ini berhasil diekstrak dari Dokumen Parameter SAW yang telah diunggah dan tersinkronisasi.</p>
+                        <div class="overflow-x-auto custom-scrollbar bg-slate-950 rounded-lg border border-slate-800 shadow-inner">
+                            <table class="w-full text-sm text-left text-slate-300">
+                                <thead class="text-xs text-slate-400 uppercase bg-slate-900 border-b border-slate-800">
+                                    <tr>
+                                        <th class="px-4 py-3 font-medium">Kode</th>
+                                        <th class="px-4 py-3 font-medium">Nama Kriteria (8 SNP)</th>
+                                        <th class="px-4 py-3 text-center font-medium">Bobot (W)</th>
+                                        <th class="px-4 py-3 text-center font-medium">Jenis Atribut</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-800">
+                                    <tr class="hover:bg-slate-900/50 transition"><td class="px-4 py-2.5 font-bold text-white">C1</td><td class="px-4 py-2.5">Standar Kompetensi Lulusan</td><td class="px-4 py-2.5 text-center">20%</td><td class="px-4 py-2.5 text-center"><span class="bg-green-900/30 text-green-400 px-2 py-0.5 rounded text-[10px] border border-green-800">Benefit</span></td></tr>
+                                    <tr class="hover:bg-slate-900/50 transition"><td class="px-4 py-2.5 font-bold text-white">C2</td><td class="px-4 py-2.5">Standar Isi</td><td class="px-4 py-2.5 text-center">15%</td><td class="px-4 py-2.5 text-center"><span class="bg-green-900/30 text-green-400 px-2 py-0.5 rounded text-[10px] border border-green-800">Benefit</span></td></tr>
+                                    <tr class="hover:bg-slate-900/50 transition"><td class="px-4 py-2.5 font-bold text-white">C3</td><td class="px-4 py-2.5">Standar Proses</td><td class="px-4 py-2.5 text-center">15%</td><td class="px-4 py-2.5 text-center"><span class="bg-green-900/30 text-green-400 px-2 py-0.5 rounded text-[10px] border border-green-800">Benefit</span></td></tr>
+                                    <tr class="hover:bg-slate-900/50 transition"><td class="px-4 py-2.5 font-bold text-white">C4</td><td class="px-4 py-2.5">Standar Pendidik dan Tendik</td><td class="px-4 py-2.5 text-center">15%</td><td class="px-4 py-2.5 text-center"><span class="bg-green-900/30 text-green-400 px-2 py-0.5 rounded text-[10px] border border-green-800">Benefit</span></td></tr>
+                                    <tr class="hover:bg-slate-900/50 transition"><td class="px-4 py-2.5 font-bold text-white">C5</td><td class="px-4 py-2.5">Standar Sarana dan Prasarana</td><td class="px-4 py-2.5 text-center">10%</td><td class="px-4 py-2.5 text-center"><span class="bg-green-900/30 text-green-400 px-2 py-0.5 rounded text-[10px] border border-green-800">Benefit</span></td></tr>
+                                    <tr class="hover:bg-slate-900/50 transition"><td class="px-4 py-2.5 font-bold text-white">C6</td><td class="px-4 py-2.5">Standar Pengelolaan</td><td class="px-4 py-2.5 text-center">10%</td><td class="px-4 py-2.5 text-center"><span class="bg-green-900/30 text-green-400 px-2 py-0.5 rounded text-[10px] border border-green-800">Benefit</span></td></tr>
+                                    <tr class="hover:bg-slate-900/50 transition"><td class="px-4 py-2.5 font-bold text-white">C7</td><td class="px-4 py-2.5">Standar Pembiayaan</td><td class="px-4 py-2.5 text-center">10%</td><td class="px-4 py-2.5 text-center"><span class="bg-red-900/30 text-red-400 px-2 py-0.5 rounded text-[10px] border border-red-800">Cost</span></td></tr>
+                                    <tr class="hover:bg-slate-900/50 transition"><td class="px-4 py-2.5 font-bold text-white">C8</td><td class="px-4 py-2.5">Standar Penilaian Pendidikan</td><td class="px-4 py-2.5 text-center">5%</td><td class="px-4 py-2.5 text-center"><span class="bg-green-900/30 text-green-400 px-2 py-0.5 rounded text-[10px] border border-green-800">Benefit</span></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Panel Riwayat Upload Dokumen -->
+                    <div class="glass-panel p-6 rounded-xl border border-slate-700/50 bg-slate-900/30 mt-6">
+                        <h3 class="text-md font-medium mb-4 flex items-center"><i class="fas fa-list text-slate-400 mr-2"></i> Daftar Dokumen Terunggah</h3>
+                        <div class="overflow-x-auto custom-scrollbar rounded-lg border border-slate-800 shadow-inner">
+                            <table class="w-full text-sm text-left text-slate-300">
+                                <thead class="text-xs text-slate-400 uppercase bg-slate-900 border-b border-slate-800">
+                                    <tr>
+                                        <th class="px-4 py-3 font-medium">Identitas Dokumen</th>
+                                        <th class="px-4 py-3 font-medium">Jenis Dokumen</th>
+                                        <th class="px-4 py-3 font-medium">Pengunggah</th>
+                                        <th class="px-4 py-3 font-medium">Waktu Unggah</th>
+                                        <th class="px-4 py-3 font-medium">Status Validasi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-800 bg-slate-950">
+                                    <tr class="hover:bg-slate-900/50 transition">
+                                        <td class="px-4 py-3 text-white font-medium">Data_Siswa_2026.xlsx</td>
+                                        <td class="px-4 py-3"><span class="bg-blue-900/30 text-blue-400 px-2 py-0.5 rounded text-[10px] border border-blue-800">Profil Sekolah</span></td>
+                                        <td class="px-4 py-3 text-xs">Operator (Andi)</td>
+                                        <td class="px-4 py-3 text-xs">09 Agu 2026, 09:15</td>
+                                        <td class="px-4 py-3"><span class="text-green-400 text-xs font-bold"><i class="fas fa-check-circle mr-1"></i> Disetujui</span></td>
+                                    </tr>
+                                    <tr class="hover:bg-slate-900/50 transition">
+                                        <td class="px-4 py-3 text-white font-medium">SWOT_Analisis_Q3.xlsx</td>
+                                        <td class="px-4 py-3"><span class="bg-red-900/30 text-red-400 px-2 py-0.5 rounded text-[10px] border border-red-800">SWOT Analisis</span></td>
+                                        <td class="px-4 py-3 text-xs">Wakasek (Siti)</td>
+                                        <td class="px-4 py-3 text-xs">09 Agu 2026, 11:30</td>
+                                        <td class="px-4 py-3"><span class="text-green-400 text-xs font-bold"><i class="fas fa-check-circle mr-1"></i> Disetujui</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="view-scanning" class="view-section hidden space-y-6">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-2 border-b border-slate-700 pb-4 gap-4">
+                        <div>
+                            <h2 class="text-2xl font-bold flex items-center"><i class="fas fa-satellite-dish mr-3 text-emerald-400"></i> Environmental Scanning</h2>
+                            <p class="text-slate-400 text-sm mt-1">Analisis Berbasis Simple Additive Weighting pada 8 Indikator SNP dan SWOT sekolah</p>
+                        </div>
+                        <button onclick="executeSAW()" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white px-6 py-2.5 rounded-lg shadow-[0_0_15px_rgba(16,185,129,0.3)] flex items-center font-medium transition group whitespace-nowrap">
+                            <i class="fas fa-cogs mr-2 group-hover:animate-spin"></i> Analisis SAW
+                        </button>
+                    </div>
+
+                    <!-- Visualisasi Grafik -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="glass-panel p-5 rounded-xl flex flex-col border border-slate-700/50 bg-slate-900/30">
+                            <h3 class="text-lg font-medium mb-4 pb-2 border-b border-slate-700 flex items-center">
+                                <i class="fas fa-chart-bar text-blue-400 mr-2"></i> Pencapaian 8 SNP tiap jurusan
+                            </h3>
+                            <div class="relative w-full h-[300px]"><canvas id="sawChartEnv"></canvas></div>
+                        </div>
+                        
+                        <div class="glass-panel p-5 rounded-xl flex flex-col border border-slate-700/50 bg-slate-900/30">
+                            <h3 class="text-lg font-medium mb-4 pb-2 border-b border-slate-700 flex items-center">
+                                <i class="fas fa-crosshairs text-purple-400 mr-2"></i> Analisis SWOT Sekolah
+                            </h3>
+                            <div class="relative w-full h-[300px] flex justify-center items-center"><canvas id="swotChartEnv"></canvas></div>
+                        </div>
+                    </div>
+
+                    <!-- Panel Analisis SWOT Komprehensif -->
+                    <div class="glass-panel rounded-xl p-5 flex flex-col border border-slate-700/50 bg-slate-900/30">
+                        <h3 class="font-medium text-purple-400 mb-3 flex items-center"><i class="fas fa-crosshairs mr-2"></i> Hasil Analisis SWOT Komprehensif</h3>
+                        <div class="flex-1 bg-slate-950 rounded-lg border border-slate-800 shadow-inner p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="bg-green-900/10 p-3 rounded-lg border border-green-800/30">
+                                <h4 class="text-green-400 font-bold mb-2 flex items-center border-b border-green-800/30 pb-1"><i class="fas fa-arrow-up mr-2"></i> Strengths (Kekuatan)</h4>
+                                <ul class="list-disc pl-4 text-xs text-slate-300 space-y-1">
+                                    <li>Fasilitas Lab TKJ standar industri (Cisco).</li>
+                                    <li>Lokasi strategis di pusat kota.</li>
+                                    <li>Akreditasi sekolah predikat A.</li>
+                                </ul>
+                            </div>
+                            <div class="bg-red-900/10 p-3 rounded-lg border border-red-800/30">
+                                <h4 class="text-red-400 font-bold mb-2 flex items-center border-b border-red-800/30 pb-1"><i class="fas fa-arrow-down mr-2"></i> Weaknesses (Kelemahan)</h4>
+                                <ul class="list-disc pl-4 text-xs text-slate-300 space-y-1">
+                                    <li>Rasio guru produktif jurusan Otomotif masih kurang.</li>
+                                    <li>Serapan alumni tahun lalu menurun 15%.</li>
+                                </ul>
+                            </div>
+                            <div class="bg-blue-900/10 p-3 rounded-lg border border-blue-800/30">
+                                <h4 class="text-blue-400 font-bold mb-2 flex items-center border-b border-blue-800/30 pb-1"><i class="fas fa-star mr-2"></i> Opportunities (Peluang)</h4>
+                                <ul class="list-disc pl-4 text-xs text-slate-300 space-y-1">
+                                    <li>Dukungan dana Teaching Factory dari Kemdikbud.</li>
+                                    <li>Banyak industri lokal yang membuka Kemitraan (MoU).</li>
+                                </ul>
+                            </div>
+                            <div class="bg-yellow-900/10 p-3 rounded-lg border border-yellow-800/30">
+                                <h4 class="text-yellow-400 font-bold mb-2 flex items-center border-b border-yellow-800/30 pb-1"><i class="fas fa-exclamation-triangle mr-2"></i> Threats (Ancaman)</h4>
+                                <ul class="list-disc pl-4 text-xs text-slate-300 space-y-1">
+                                    <li>Pertumbuhan pesat SMK swasta dengan kurikulum lebih adaptif.</li>
+                                    <li>Perkembangan AI yang mengancam beberapa kompetensi dasar.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Panel Hasil Analisis SAW -->
+                    <div class="glass-panel rounded-xl p-5 flex flex-col border border-blue-800/40 bg-slate-900/30 shadow-[0_0_15px_rgba(30,58,138,0.1)]">
+                        <h3 class="font-medium text-blue-400 mb-3 flex items-center"><i class="fas fa-sort-amount-down mr-2"></i> Hasil Analisis SAW (Prioritas Program)</h3>
+                        
+                        <!-- Empty State -->
+                        <div id="sawEmptyState" class="flex-1 bg-slate-950 rounded-lg border border-slate-800 shadow-inner p-8 flex flex-col items-center justify-center text-center transition-all duration-500">
+                            <i class="fas fa-calculator text-4xl text-slate-600 mb-3"></i>
+                            <p class="text-sm text-slate-400">Data belum dianalisis. Klik tombol <b>"Analisis SAW"</b> di bagian atas untuk mengeksekusi algoritma dan menghasilkan peringkat prioritas program.</p>
+                        </div>
+
+                        <!-- Result Data -->
+                        <div id="sawResultData" class="hidden flex-1 overflow-x-auto custom-scrollbar bg-slate-950 rounded-lg border border-slate-800 shadow-inner transition-all duration-500">
+                            <table class="w-full text-sm text-left text-slate-300">
+                                <thead class="text-xs text-slate-400 uppercase bg-slate-900 border-b border-slate-800">
+                                    <tr>
+                                        <th class="px-4 py-3 font-medium text-center w-16">Peringkat</th>
+                                        <th class="px-4 py-3 font-medium">Program Direkomendasikan</th>
+                                        <th class="px-4 py-3 font-medium text-center">Nilai Urgensi (V)</th>
+                                        <th class="px-4 py-3 font-medium">Target Pelaksanaan</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-800">
+                                    <tr class="hover:bg-slate-900/50 transition bg-blue-900/10">
+                                        <td class="px-4 py-3 text-center font-bold text-blue-400 text-lg">1</td>
+                                        <td class="px-4 py-3">
+                                            <p class="font-bold text-white text-xs">Pengembangan Pusat Keunggulan (Teaching Factory) TKJ</p>
+                                            <p class="text-[10px] text-slate-400 mt-0.5">Memanfaatkan kekuatan fasilitas (S) dan peluang regulasi (O) sebagai prioritas utama.</p>
+                                        </td>
+                                        <td class="px-4 py-3 text-center"><span class="bg-blue-900/50 text-blue-400 px-2 py-1 rounded text-xs font-bold border border-blue-500/30">0.875</span></td>
+                                        <td class="px-4 py-3"><span class="bg-green-900/30 text-green-400 px-2 py-0.5 rounded text-[10px] border border-green-800 font-bold">Jangka Pendek (3-6 Bulan)</span></td>
+                                    </tr>
+                                    <tr class="hover:bg-slate-900/50 transition">
+                                        <td class="px-4 py-3 text-center font-bold text-slate-300 text-lg">2</td>
+                                        <td class="px-4 py-3">
+                                            <p class="font-bold text-white text-xs">Sertifikasi Asesor & Guru Produktif Otomotif</p>
+                                            <p class="text-[10px] text-slate-400 mt-0.5">Penanggulangan kelemahan (W) prioritas pada standar tenaga pendidik.</p>
+                                        </td>
+                                        <td class="px-4 py-3 text-center"><span class="bg-purple-900/50 text-purple-400 px-2 py-1 rounded text-xs font-bold border border-purple-500/30">0.820</span></td>
+                                        <td class="px-4 py-3"><span class="bg-yellow-900/30 text-yellow-500 px-2 py-0.5 rounded text-[10px] border border-yellow-800 font-bold">Jangka Menengah (6-12 Bulan)</span></td>
+                                    </tr>
+                                    <tr class="hover:bg-slate-900/50 transition">
+                                        <td class="px-4 py-3 text-center font-bold text-slate-400 text-lg">3</td>
+                                        <td class="px-4 py-3">
+                                            <p class="font-bold text-white text-xs">Ekspansi Kemitraan (MoU) Industri Manufaktur</p>
+                                            <p class="text-[10px] text-slate-400 mt-0.5">Optimalisasi standar proses untuk menjamin serapan lulusan.</p>
+                                        </td>
+                                        <td class="px-4 py-3 text-center"><span class="bg-emerald-900/50 text-emerald-400 px-2 py-1 rounded text-xs font-bold border border-emerald-500/30">0.755</span></td>
+                                        <td class="px-4 py-3"><span class="bg-orange-900/30 text-orange-400 px-2 py-0.5 rounded text-[10px] border border-orange-800 font-bold">Jangka Menengah (1 Tahun)</span></td>
+                                    </tr>
+                                    <tr class="hover:bg-slate-900/50 transition">
+                                        <td class="px-4 py-3 text-center font-bold text-slate-500 text-lg">4</td>
+                                        <td class="px-4 py-3">
+                                            <p class="font-bold text-white text-xs">Digitalisasi Sistem Manajemen Mutu & Aset</p>
+                                            <p class="text-[10px] text-slate-400 mt-0.5">Peningkatan efisiensi operasional tata kelola standar sarpras.</p>
+                                        </td>
+                                        <td class="px-4 py-3 text-center"><span class="bg-slate-700/50 text-slate-300 px-2 py-1 rounded text-xs font-bold border border-slate-600/50">0.680</span></td>
+                                        <td class="px-4 py-3"><span class="bg-red-900/30 text-red-400 px-2 py-0.5 rounded text-[10px] border border-red-800 font-bold">Jangka Panjang (2-4 Tahun)</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Panel Validasi Pimpinan -->
+                    <div class="glass-panel p-6 rounded-xl border border-blue-800/50 bg-slate-900/30">
+                        <h3 class="text-md font-bold text-white mb-4 flex items-center"><i class="fas fa-user-check text-blue-400 mr-2"></i> Validasi Pimpinan (Kepala Sekolah)</h3>
+                        <div class="overflow-x-auto custom-scrollbar rounded-lg border border-slate-800 shadow-inner">
+                            <table class="w-full text-sm text-left text-slate-300">
+                                <thead class="text-xs text-slate-400 uppercase bg-slate-900 border-b border-slate-800">
+                                    <tr>
+                                        <th class="px-4 py-3 font-medium">Nama Dokumen</th>
+                                        <th class="px-4 py-3 font-medium">Pengunggah</th>
+                                        <th class="px-4 py-3 font-medium text-center">Status Validasi</th>
+                                        <th class="px-4 py-3 font-medium text-center">Aksi Pimpinan</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-800 bg-slate-950">
+                                    <tr>
+                                        <td class="px-4 py-3 font-medium text-white">Data_Siswa_2026.xlsx</td>
+                                        <td class="px-4 py-3 text-xs">Operator (Andi)</td>
+                                        <td class="px-4 py-3 text-center"><span class="bg-green-900/30 text-green-400 px-2 py-0.5 rounded text-[10px] border border-green-800 font-bold">Disetujui</span></td>
+                                        <td class="px-4 py-3 text-center flex justify-center gap-2">
+                                            <button class="bg-green-600 text-white px-2.5 py-1 rounded text-xs font-medium hover:bg-green-500 transition shadow">Setujui</button>
+                                            <button class="bg-red-600/20 text-red-400 border border-red-500/50 px-2.5 py-1 rounded text-xs font-medium hover:bg-red-600 hover:text-white transition">Tidak Disetujui</button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-4 py-3 font-medium text-white">SWOT_Analisis_Q3.xlsx</td>
+                                        <td class="px-4 py-3 text-xs">Wakasek (Siti)</td>
+                                        <td class="px-4 py-3 text-center"><span class="bg-yellow-900/30 text-yellow-500 px-2 py-0.5 rounded text-[10px] border border-yellow-800 font-bold">Menunggu</span></td>
+                                        <td class="px-4 py-3 text-center flex justify-center gap-2">
+                                            <button class="bg-green-600 text-white px-2.5 py-1 rounded text-xs font-medium hover:bg-green-500 transition shadow">Setujui</button>
+                                            <button class="bg-red-600/20 text-red-400 border border-red-500/50 px-2.5 py-1 rounded text-xs font-medium hover:bg-red-600 hover:text-white transition">Tidak Disetujui</button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="view-formulation" class="view-section hidden space-y-6">
+                    <div class="flex justify-between items-center mb-4 border-b border-slate-700 pb-2">
+                        <h2 class="text-2xl font-bold">Rekomendasi Rumusan Strategi Implementasi</h2>
+                        <button class="bg-slate-800 hover:bg-slate-700 border border-slate-600 px-3 py-1.5 rounded text-sm text-white transition shadow"><i class="fas fa-print mr-1"></i> Cetak</button>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="glass-panel p-6 rounded-xl border border-slate-700/50 bg-slate-900/30 col-span-1 lg:col-span-2">
+                            <h3 class="text-lg font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 mb-5">Narasi Singkat Analisis</h3>
+                            <div class="space-y-6 text-sm text-slate-300">
+                                <div>
+                                    <h4 class="font-bold text-white mb-2 border-l-2 border-purple-500 pl-2">1. Sintesis Analisis SWOT</h4>
+                                    <p class="bg-slate-950 p-4 rounded-r-lg rounded-bl-lg border border-slate-800 shadow-inner">Berdasarkan pemindaian lingkungan, SMK berada pada kuadran I (Agresif). Strategi yang harus difokuskan adalah SO (Strength-Opportunity): Memanfaatkan fasilitas lab yang sudah standar industri (S1) untuk menangkap peluang kebijakan Link & Match dari kementerian (O1) dengan membuka kelas industri atau Teaching Factory.</p>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-white mb-2 border-l-2 border-blue-500 pl-2">2. Kesimpulan Sistem SAW</h4>
+                                    <p class="bg-slate-950 p-4 rounded-r-lg rounded-bl-lg border border-slate-800 shadow-inner">Perhitungan SAW memvalidasi bahwa Jurusan <b>TKJ</b> memiliki skor preferensi paling optimal (0.87) untuk diprioritaskan sebagai program percontohan Pusat Keunggulan (Center of Excellence). Prioritas pembenahan internal (kriteria C4 - Tenaga Pendidik) mendesak dilakukan pada Jurusan <b>Otomotif</b> (0.60).</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Matriks Keputusan Preview -->
+                        <div class="glass-panel rounded-xl p-5 flex flex-col h-[400px] border border-slate-700/50 bg-slate-900/30">
+                            <h3 class="font-medium text-blue-400 mb-3"><i class="fas fa-table mr-2"></i> Matriks Keputusan SAW (Preview)</h3>
+                            <div class="flex-1 overflow-auto custom-scrollbar bg-slate-950 rounded-lg border border-slate-800 shadow-inner">
+                                <table class="w-full text-sm text-left text-slate-300">
+                                    <thead class="text-xs text-slate-400 uppercase bg-slate-900 sticky top-0 shadow">
+                                        <tr>
+                                            <th class="px-4 py-3 font-medium">Alternatif (Jurusan)</th>
+                                            <th class="px-4 py-3 font-medium">C1 (Lulusan)</th>
+                                            <th class="px-4 py-3 font-medium">C2 (Isi)</th>
+                                            <th class="px-4 py-3 font-medium">C3 (Proses)</th>
+                                            <th class="px-4 py-3 font-medium">C4 (Pendidik)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-800">
+                                        <tr class="hover:bg-slate-900/50"><td class="px-4 py-3 font-medium text-white">TKJ</td><td class="px-4 py-3">85</td><td class="px-4 py-3">90</td><td class="px-4 py-3">88</td><td class="px-4 py-3">92</td></tr>
+                                        <tr class="hover:bg-slate-900/50"><td class="px-4 py-3 font-medium text-white">Otomotif</td><td class="px-4 py-3">70</td><td class="px-4 py-3">75</td><td class="px-4 py-3">72</td><td class="px-4 py-3">65</td></tr>
+                                        <tr class="hover:bg-slate-900/50"><td class="px-4 py-3 font-medium text-white">Akuntansi</td><td class="px-4 py-3">80</td><td class="px-4 py-3">85</td><td class="px-4 py-3">82</td><td class="px-4 py-3">88</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Panel Rekomendasi Program & Disposisi Kepsek -->
+                        <div class="glass-panel p-6 rounded-xl border border-blue-800/50 bg-blue-900/10 shadow-[0_0_20px_rgba(59,130,246,0.05)]">
+                            <h3 class="text-lg font-bold text-blue-400 mb-4 flex items-center"><i class="fas fa-tasks mr-2"></i> Rekomendasi Program & Disposisi (Kepsek)</h3>
+                            <div class="space-y-4">
+                                <div class="bg-slate-950 p-4 rounded-lg border border-slate-800 shadow-inner">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <h4 class="text-sm font-bold text-white">Pembentukan Teaching Factory (TKJ)</h4>
+                                        <span class="bg-blue-900/50 text-blue-400 border border-blue-500/50 px-2 py-1 rounded text-[10px] font-bold">Prioritas: Tinggi</span>
+                                    </div>
+                                    <p class="text-xs text-slate-400 mb-3">Memanfaatkan fasilitas lab standar industri untuk menangkap peluang Link & Match.</p>
+                                    <div class="flex items-center gap-2">
+                                        <select class="flex-1 bg-slate-900 border border-slate-700 rounded p-2 text-xs text-white focus:border-blue-500 outline-none">
+                                            <option>Kajur TKJ (Rekomendasi AI)</option>
+                                            <option selected>Kajur TKJ</option>
+                                            <option>Wakasek Kurikulum</option>
+                                            <option>Wakasek Hubin</option>
+                                        </select>
+                                        <button class="bg-blue-600 hover:bg-blue-500 text-white px-3 py-2 rounded text-xs transition shadow font-medium">Disposisi</button>
+                                    </div>
+                                </div>
+                                <div class="bg-slate-950 p-4 rounded-lg border border-slate-800 shadow-inner">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <h4 class="text-sm font-bold text-white">Sertifikasi Guru Produktif (Otomotif)</h4>
+                                        <span class="bg-red-900/50 text-red-400 border border-red-500/50 px-2 py-1 rounded text-[10px] font-bold">Prioritas: Mendesak</span>
+                                    </div>
+                                    <p class="text-xs text-slate-400 mb-3">Meningkatkan rasio guru produktif tersertifikasi untuk memenuhi standar C4.</p>
+                                    <div class="flex items-center gap-2">
+                                        <select class="flex-1 bg-slate-900 border border-slate-700 rounded p-2 text-xs text-white focus:border-blue-500 outline-none">
+                                            <option>Wakasek Kurikulum (Rekomendasi AI)</option>
+                                            <option>Kajur Otomotif</option>
+                                            <option selected>Wakasek Kurikulum</option>
+                                            <option>Kepala TU</option>
+                                        </select>
+                                        <button class="bg-blue-600 hover:bg-blue-500 text-white px-3 py-2 rounded text-xs transition shadow font-medium">Disposisi</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Form Input Rekomendasi -->
+                        <div class="glass-panel p-6 rounded-xl border border-emerald-800/50 bg-emerald-900/10 shadow-[0_0_20px_rgba(16,185,129,0.05)] col-span-1">
+                            <h3 class="text-lg font-bold text-emerald-400 mb-4 flex items-center"><i class="fas fa-edit mr-2"></i> Input Rekomendasi Formulasi Strategi</h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-300 mb-1">Penginput (Unit Kerja)</label>
+                                    <input type="text" id="rekomendasiUser" value="Memuat data..." class="w-full bg-slate-950 border border-emerald-900 rounded-lg p-2.5 text-sm text-emerald-400 font-bold outline-none shadow-inner" disabled readonly>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-300 mb-1">Upload Dokumen Pendukung</label>
+                                    <input type="file" class="block w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-emerald-600 file:text-white hover:file:bg-emerald-500 cursor-pointer">
+                                </div>
+                                <div class="flex flex-col">
+                                    <label class="block text-sm font-medium text-slate-300 mb-1">Uraian Rekomendasi</label>
+                                    <textarea class="flex-1 w-full bg-slate-950 border border-slate-700 rounded-lg p-3 text-sm text-white focus:border-emerald-500 outline-none custom-scrollbar resize-none mb-3 h-24 transition shadow-inner" placeholder="Tuliskan ide, gagasan, atau rumusan strategi konkret..."></textarea>
+                                    <button class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-medium py-2.5 rounded-lg shadow-[0_0_15px_rgba(16,185,129,0.3)] transition flex justify-center items-center">
+                                        <i class="fas fa-paper-plane mr-2"></i> Kirim Rekomendasi
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Panel Diskusi AI (Formulasi) -->
+                        <div class="glass-panel rounded-xl flex flex-col min-h-[350px] border border-emerald-900/50 relative overflow-hidden bg-slate-900/40">
+                            <div class="bg-emerald-900/20 p-3 border-b border-emerald-800/30 flex justify-between items-center shrink-0">
+                                <h3 class="font-medium text-emerald-400"><i class="fas fa-comments mr-2"></i> Diskusi AI (Formulasi)</h3>
+                                <span class="text-[10px] bg-emerald-950 px-2 py-1 rounded border border-emerald-800 text-emerald-400 font-medium">Active Memory</span>
+                            </div>
+                            <div class="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-4">
+                                <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 text-xs text-slate-300 shadow-md">
+                                    <p class="font-bold text-emerald-400 mb-1"><i class="fas fa-robot mr-1"></i> Gemini AI Formulator:</p>
+                                    Berdasarkan hasil pemindaian SAW dan validasi SWOT, program Teaching Factory siap didisposisikan ke Kajur TKJ. Apakah ada penyesuaian tenggat waktu?
+                                </div>
+                            </div>
+                            <div class="p-3 border-t border-slate-800 bg-slate-950 flex gap-2 shrink-0">
+                                <input type="text" placeholder="Tulis instruksi formulasi..." class="flex-1 bg-slate-900 border border-slate-700 rounded-full px-4 py-2 text-sm text-white outline-none focus:border-emerald-500 transition">
+                                <button class="bg-emerald-600 hover:bg-emerald-500 text-white w-10 h-10 rounded-full flex items-center justify-center shrink-0 shadow-lg"><i class="fas fa-paper-plane"></i></button>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div id="view-implementation" class="view-section hidden space-y-6">
+                    <h2 class="text-2xl font-bold mb-4 border-b border-slate-700 pb-2">Implementasi Formulasi Strategi</h2>
+                    
+                    <div class="grid grid-cols-1 gap-6">
+                        <!-- Panel Hasil Keputusan Strategis -->
+                        <div class="glass-panel p-6 rounded-xl border border-blue-800/50 bg-slate-900/30">
+                            <h3 class="text-lg font-bold text-white mb-4 flex items-center"><i class="fas fa-clipboard-check text-blue-400 mr-2"></i> Hasil Keputusan Strategis Kepala Sekolah (Daftar Program Kerja)</h3>
+                            <div class="overflow-x-auto custom-scrollbar rounded-lg border border-slate-800 shadow-inner">
+                                <table class="w-full text-sm text-left text-slate-300 bg-slate-950">
+                                    <thead class="bg-slate-900 text-slate-400 uppercase text-xs border-b border-slate-800">
+                                        <tr>
+                                            <th class="p-3">Program / Keputusan</th>
+                                            <th class="p-3">Penanggung Jawab (PIC)</th>
+                                            <th class="p-3">Deadline</th>
+                                            <th class="p-3 text-center">Status Disposisi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-800">
+                                        <tr>
+                                            <td class="p-3 font-medium text-white">Pembentukan Teaching Factory (TKJ)</td>
+                                            <td class="p-3 text-slate-300">Kajur TKJ</td>
+                                            <td class="p-3 text-blue-400 font-medium">30 Sep 2026</td>
+                                            <td class="p-3 text-center"><span class="bg-green-900/30 text-green-400 px-2.5 py-1 rounded text-[10px] font-bold border border-green-800">Disetujui Kepsek</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="p-3 font-medium text-white">Sertifikasi Guru Produktif (Otomotif)</td>
+                                            <td class="p-3 text-slate-300">Wakasek Kurikulum</td>
+                                            <td class="p-3 text-yellow-400 font-medium">15 Okt 2026</td>
+                                            <td class="p-3 text-center"><span class="bg-green-900/30 text-green-400 px-2.5 py-1 rounded text-[10px] font-bold border border-green-800">Disetujui Kepsek</span></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Panel Sistem Kerja & Tanggung Jawab -->
+                        <div class="bg-cyan-900/10 p-6 rounded-xl border border-cyan-800/30 shadow-lg glass-panel">
+                            <h3 class="text-lg font-bold text-cyan-400 mb-5 flex items-center"><i class="fas fa-sitemap mr-2"></i> Sistem Kerja & Tanggung Jawab Unit Manajemen</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="bg-slate-950 p-4 rounded-lg border border-slate-800 shadow-inner">
+                                    <div class="flex justify-between items-start mb-3 border-b border-slate-800 pb-2">
+                                        <h5 class="text-blue-300 font-bold"><i class="fas fa-user-tie mr-2"></i> Tim Manajemen L1 (Wakasek)</h5>
+                                    </div>
+                                    <ul class="list-disc pl-5 text-xs space-y-2 text-slate-400">
+                                        <li><b>Wakasek Kurikulum:</b> Menyusun sinkronisasi kurikulum TKJ dengan standar industri (Deadline: 30 Sep).</li>
+                                        <li><b>Wakasek Hubin (Humas):</b> Inisiasi draft MoU dengan minimal 2 industri manufaktur lokal (Deadline: 15 Okt).</li>
+                                        <li><b>Wakasek Sarpras:</b> Pengajuan RKT perbaikan alat lab Otomotif agar sesuai standar (Deadline: 30 Agu).</li>
+                                    </ul>
+                                </div>
+                                <div class="bg-slate-950 p-4 rounded-lg border border-slate-800 shadow-inner">
+                                    <div class="flex justify-between items-start mb-3 border-b border-slate-800 pb-2">
+                                        <h5 class="text-purple-300 font-bold"><i class="fas fa-users-cog mr-2"></i> Tim Manajemen L2 (Kajur / Ka TU)</h5>
+                                    </div>
+                                    <ul class="list-disc pl-5 text-xs space-y-2 text-slate-400">
+                                        <li><b>Kajur TKJ:</b> Menyiapkan proposal teknis pelaksanaan Teaching Factory (Deadline: 10 Sep).</li>
+                                        <li><b>Kajur Otomotif:</b> Inventarisasi kekurangan alat praktik detail (Deadline: 20 Agu).</li>
+                                        <li><b>Kepala TU:</b> Mempersiapkan skema penganggaran dana BOS/ARKAS (Deadline: 25 Agu).</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="view-evaluation" class="view-section hidden space-y-6">
+                    <h2 class="text-2xl font-bold mb-4 border-b border-slate-700 pb-2">Evaluation & Control</h2>
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        
+                        <div class="glass-panel p-5 rounded-xl col-span-1 flex flex-col border border-slate-700/50 bg-slate-900/30">
+                            <h3 class="text-md font-medium mb-4"><i class="fas fa-file-upload text-green-400 mr-2"></i> Upload Bukti Tindak Lanjut</h3>
+                            <div class="flex-1 border-2 border-dashed border-slate-700 bg-slate-950 rounded-lg p-6 flex flex-col items-center justify-center text-center hover:border-green-500 hover:bg-slate-900 transition cursor-pointer mb-4 min-h-[150px] group">
+                                <i class="fas fa-cloud-upload-alt text-3xl text-slate-600 mb-3 group-hover:text-green-500 group-hover:-translate-y-1 transition transform duration-300"></i>
+                                <p class="text-xs text-slate-400 font-medium">Upload Dokumen LPJ/Bukti Fisik Kegiatan (PDF)</p>
+                            </div>
+                            <div class="space-y-3">
+                                <select class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-sm text-white focus:border-green-500 outline-none transition shadow-inner">
+                                    <option value="">-- Pilih Jenis Dokumen --</option>
+                                    <option value="Proposal">Proposal Program</option>
+                                    <option value="Laporan 50%">Laporan Progress (50%)</option>
+                                    <option value="Laporan 75%">Laporan Progress (75%)</option>
+                                    <option value="Laporan 100%">Laporan Akhir (100%)</option>
+                                </select>
+                                <select class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-sm text-white focus:border-green-500 outline-none transition shadow-inner">
+                                    <option>Pilih Pihak Manajemen Pengunggah...</option>
+                                    <option>Wakasek Kurikulum</option>
+                                    <option>Wakasek Kesiswaan</option>
+                                    <option>Wakasek Sarana dan Prasarana</option>
+                                    <option>Wakasek Hubungan Industri</option>
+                                    <option>Ketua Jurusan IT / TKJ</option>
+                                    <option>Ketua Jurusan Otomotif</option>
+                                </select>
+                                <button class="w-full bg-green-600 hover:bg-green-500 text-white py-2.5 rounded-lg text-sm transition font-medium shadow-[0_0_15px_rgba(22,163,74,0.3)]"><i class="fas fa-paper-plane mr-2"></i> Submit Laporan Progress</button>
+                            </div>
+                        </div>
+
+                        <!-- Pencapaian Kerja Tiap Tim -->
+                        <div class="glass-panel p-6 rounded-xl border border-slate-700/50 bg-slate-900/30 col-span-1 lg:col-span-2">
+                            <h3 class="text-lg font-bold text-white mb-6 flex items-center">
+                                <i class="fas fa-chart-line text-blue-400 mr-2"></i> Pencapaian Kerja Tiap Tim
+                            </h3>
+                            <div class="space-y-6">
+                                <div class="bg-slate-950 p-4 rounded-lg border border-slate-800 hover:border-blue-500/30 transition shadow-inner">
+                                    <div class="flex justify-between items-center mb-1">
+                                        <span class="font-bold text-blue-300 flex items-center"><i class="fas fa-book-open mr-2 text-sm"></i> Tim Kurikulum (Wakasek 1)</span>
+                                        <span class="text-lg font-bold text-white drop-shadow-md">45%</span>
+                                    </div>
+                                    <p class="text-xs text-slate-400 mb-3">Program: Sinkronisasi Kurikulum dgn DUDI untuk TKJ 
+                                        <span class="bg-blue-900/30 text-blue-400 px-2 py-0.5 rounded text-[10px] ml-2 border border-blue-800">On Track</span>
+                                    </p>
+                                    <div class="w-full bg-slate-900 rounded-full h-3 border border-slate-800 overflow-hidden relative">
+                                      <div class="bg-gradient-to-r from-blue-600 to-blue-400 h-3 rounded-full shadow-[0_0_10px_rgba(59,130,246,0.6)]" style="width: 45%"></div>
+                                    </div>
+                                </div>
+                                <div class="bg-slate-950 p-4 rounded-lg border border-slate-800 hover:border-purple-500/30 transition shadow-inner">
+                                    <div class="flex justify-between items-center mb-1">
+                                        <span class="font-bold text-purple-300 flex items-center"><i class="fas fa-tools mr-2 text-sm"></i> Tim Sarpras (Wakasek 2)</span>
+                                        <span class="text-lg font-bold text-white drop-shadow-md">15%</span>
+                                    </div>
+                                    <p class="text-xs text-slate-400 mb-3">Program: Pengadaan alat lab Otomotif sesuai rekomendasi SAW 
+                                        <span class="bg-yellow-900/30 text-yellow-500 px-2 py-0.5 rounded text-[10px] ml-2 border border-yellow-800">Needs Review</span>
+                                    </p>
+                                    <div class="w-full bg-slate-900 rounded-full h-3 border border-slate-800 overflow-hidden">
+                                      <div class="bg-gradient-to-r from-purple-700 to-purple-400 h-3 rounded-full shadow-[0_0_10px_rgba(168,85,247,0.6)]" style="width: 15%"></div>
+                                    </div>
+                                </div>
+                                <div class="bg-[#2a0a0a] p-4 rounded-lg border border-red-900/50 relative overflow-hidden shadow-inner">
+                                    <div class="absolute top-0 right-0 w-16 h-16 bg-red-600/10 rounded-bl-full -z-10"></div>
+                                    <div class="flex justify-between items-center mb-1 relative z-10">
+                                        <span class="font-bold text-red-400 flex items-center"><i class="fas fa-handshake mr-2 text-sm"></i> Tim Hubungan Industri (Wakasek 4)</span>
+                                        <span class="text-lg font-bold text-red-500 animate-pulse">0%</span>
+                                    </div>
+                                    <p class="text-xs text-slate-400 mb-3 relative z-10">Program: Inisiasi MoU dengan Industri Manufaktur lokal
+                                        <span class="bg-red-600 text-white px-2 py-0.5 rounded text-[10px] ml-2 font-bold shadow-[0_0_10px_rgba(220,38,38,0.5)] uppercase tracking-wider"><i class="fas fa-exclamation-triangle mr-1"></i> Stagnan</span>
+                                    </p>
+                                    <div class="w-full bg-slate-900 rounded-full h-3 border border-red-900/30 overflow-hidden relative z-10">
+                                      <div class="bg-red-600 h-3 rounded-full" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Form Evaluasi Program (Pindahan dari Feedback) -->
+                        <div class="glass-panel p-6 rounded-xl border border-purple-800/40 bg-slate-900/30 col-span-1">
+                            <h3 class="text-lg font-bold text-white mb-5 flex items-center"><i class="fas fa-clipboard-list text-purple-400 mr-3"></i> Form Evaluasi Program</h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm text-slate-300 mb-1 font-medium">Program yang Dievaluasi:</label>
+                                    <select class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-sm text-white focus:border-purple-500 outline-none transition shadow-inner">
+                                        <option>Sinkronisasi Kurikulum 2026 (TKJ)</option>
+                                        <option>Layanan Praktik Teaching Factory</option>
+                                        <option>Kinerja Lulusan di Industri</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm text-slate-300 mb-2 font-medium">Tingkat Kepuasan/Keberhasilan:</label>
+                                    <div class="flex gap-2 w-full justify-between bg-slate-950 p-2.5 rounded-lg border border-slate-800 shadow-inner">
+                                        <label class="flex flex-col items-center cursor-pointer group">
+                                            <input type="radio" name="rating" value="1" class="hidden peer">
+                                            <div class="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 peer-checked:bg-red-500 peer-checked:text-white transition group-hover:bg-red-500/30">1</div>
+                                            <span class="text-[9px] text-slate-500 mt-1 uppercase tracking-wide">Sangat Kurang</span>
+                                        </label>
+                                        <label class="flex flex-col items-center cursor-pointer group">
+                                            <input type="radio" name="rating" value="2" class="hidden peer">
+                                            <div class="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 peer-checked:bg-orange-500 peer-checked:text-white transition group-hover:bg-orange-500/30">2</div>
+                                        </label>
+                                        <label class="flex flex-col items-center cursor-pointer group">
+                                            <input type="radio" name="rating" value="3" class="hidden peer" checked>
+                                            <div class="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 peer-checked:bg-yellow-500 peer-checked:text-white transition group-hover:bg-yellow-500/30 shadow-[0_0_10px_rgba(234,179,8,0.5)]">3</div>
+                                            <span class="text-[9px] text-slate-500 mt-1 uppercase tracking-wide font-bold">Cukup</span>
+                                        </label>
+                                        <label class="flex flex-col items-center cursor-pointer group">
+                                            <input type="radio" name="rating" value="4" class="hidden peer">
+                                            <div class="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 peer-checked:bg-green-400 peer-checked:text-white transition group-hover:bg-green-400/30">4</div>
+                                        </label>
+                                        <label class="flex flex-col items-center cursor-pointer group">
+                                            <input type="radio" name="rating" value="5" class="hidden peer">
+                                            <div class="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 peer-checked:bg-green-600 peer-checked:text-white transition group-hover:bg-green-600/30">5</div>
+                                            <span class="text-[9px] text-slate-500 mt-1 uppercase tracking-wide">Sangat Puas</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm text-slate-300 mb-1 font-medium">Kritik, Saran & Kendala (Dianalisa AI):</label>
+                                    <textarea class="w-full bg-slate-950 border border-slate-700 rounded-lg p-3 text-sm text-white h-24 focus:border-purple-500 outline-none custom-scrollbar transition resize-none shadow-inner" placeholder="Berikan masukan mendetail..."></textarea>
+                                </div>
+                                <button class="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white py-3 rounded-lg shadow-[0_0_15px_rgba(168,85,247,0.4)] transition font-bold text-sm transform hover:-translate-y-0.5"><i class="fas fa-paper-plane mr-2"></i>Kirim Evaluasi</button>
+                            </div>
+                        </div>
+
+                        <!-- Grafik Progress -->
+                        <div class="glass-panel p-5 rounded-xl col-span-1 lg:col-span-2 border border-slate-700/50 bg-slate-900/30">
+                            <h3 class="text-md font-medium mb-4"><i class="fas fa-chart-line text-blue-400 mr-2"></i> Grafik Progress Pencapaian Tiap Unit</h3>
+                            <div class="relative h-64 w-full flex items-center justify-center">
+                                <canvas id="evalChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Reminder Kritis -->
+                        <div class="glass-panel p-5 rounded-xl col-span-1 lg:col-span-3 border border-slate-700/50 overflow-hidden bg-slate-900/30">
+                            <h3 class="text-md font-medium mb-4 flex justify-between items-center border-b border-slate-700 pb-3">
+                                <span><i class="fas fa-bell text-yellow-400 mr-2"></i> Daftar Reminder Program Kritis</span>
+                                <span class="bg-red-600 text-white text-xs px-3 py-1 rounded-full shadow-[0_0_10px_rgba(220,38,38,0.5)]">1 Action Required</span>
+                            </h3>
+                            <div class="overflow-x-auto custom-scrollbar rounded-lg border border-slate-800 shadow-inner">
+                                <table class="w-full text-sm text-left bg-slate-950">
+                                    <thead class="bg-slate-900 text-slate-300 border-b border-slate-800">
+                                        <tr>
+                                            <th class="p-3 font-medium">Nama Program Rekomendasi</th>
+                                            <th class="p-3 font-medium">PIC / Unit Manajemen</th>
+                                            <th class="p-3 font-medium">Tenggat Waktu</th>
+                                            <th class="p-3 font-medium">Status Saat Ini</th>
+                                            <th class="p-3 text-center font-medium">Aksi Sistem</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-800">
+                                        <tr class="bg-red-950/20 hover:bg-red-950/40 transition">
+                                            <td class="p-3 font-medium text-white">Inisiasi MoU Industri Manufaktur</td>
+                                            <td class="p-3 text-slate-400">Tim Hubin (Wakasek 4)</td>
+                                            <td class="p-3 text-red-400 font-bold">15 Agu 2026 (Overdue)</td>
+                                            <td class="p-3"><span class="bg-red-600/20 text-red-400 border border-red-500/50 px-2 py-1 rounded text-[10px] uppercase font-bold">0% (Stagnan)</span></td>
+                                            <td class="p-3 text-center"><button class="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded text-xs transition shadow-md"><i class="fab fa-whatsapp mr-1"></i> Blast WA</button></td>
+                                        </tr>
+                                        <tr class="hover:bg-slate-900 transition">
+                                            <td class="p-3 font-medium text-white">Pengadaan Alat Lab Otomotif</td>
+                                            <td class="p-3 text-slate-400">Tim Sarpras (Wakasek 2)</td>
+                                            <td class="p-3 text-yellow-500 font-medium">30 Agu 2026</td>
+                                            <td class="p-3"><span class="bg-yellow-900/30 text-yellow-500 px-2 py-1 rounded text-[10px] border border-yellow-700/50 uppercase font-bold">15% (Pengajuan)</span></td>
+                                            <td class="p-3 text-center"><button class="bg-slate-700 hover:bg-slate-600 text-white border border-slate-600 hover:border-slate-400 px-3 py-1.5 rounded text-xs transition"><i class="fas fa-envelope mr-1"></i> Kirim Email</button></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div id="view-feedback" class="view-section hidden space-y-6">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-4 border-b border-slate-700 pb-2 gap-4">
+                        <h2 class="text-2xl font-bold">Feedback & Learning</h2>
+                        <button id="btnAnalisisFeedback" onclick="analyzeFeedbackAI()" class="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white px-6 py-2.5 rounded-lg shadow-[0_0_15px_rgba(168,85,247,0.3)] flex items-center font-medium transition group whitespace-nowrap">
+                            <i class="fas fa-brain mr-2 group-hover:animate-pulse"></i> Analisis Feedback (AI)
+                        </button>
+                    </div>
+
+                    <!-- Panel Upload Laporan Evaluasi -->
+                    <div class="glass-panel p-6 rounded-xl border border-amber-700/50 bg-slate-900/30">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-md font-medium flex items-center"><i class="fas fa-file-excel text-green-400 mr-2"></i> Upload Laporan Evaluasi Pelaksanaan Program</h3>
+                            <span class="bg-green-500/10 text-green-400 text-xs px-2 py-1 rounded border border-green-500/30">.xlsx / .csv</span>
+                        </div>
+                        <p class="text-sm text-slate-400 mb-4">Unggah data rekapitulasi evaluasi pelaksanaan program tahun lalu untuk dianalisis oleh AI.</p>
+                        <input type="file" accept=".xlsx,.csv" class="block w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-green-600 file:text-white hover:file:bg-green-500 cursor-pointer">
+                    </div>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Portal Pengisian Feedback -->
+                        <div class="glass-panel p-6 rounded-xl border border-blue-800/40 bg-slate-900/30">
+                            <h3 class="text-lg font-bold text-white mb-2 flex items-center"><i class="fas fa-comment-dots text-blue-400 mr-3"></i> Portal Pengumpulan Feedback</h3>
+                            <p class="text-xs text-slate-400 mb-5">Bagikan tautan ini ke stakeholder terkait (Guru, Siswa, DUDI) untuk mengisi evaluasi program.</p>
+                            
+                            <a href="#" target="_blank" class="w-full flex items-center justify-center bg-blue-600 hover:bg-blue-500 text-white py-3 rounded-lg shadow-[0_0_15px_rgba(59,130,246,0.4)] transition font-bold text-sm mb-6 transform hover:-translate-y-0.5">
+                                <i class="fab fa-google mr-2 text-lg"></i> Isi Feedback via Google Form <i class="fas fa-external-link-alt ml-2 text-xs"></i>
+                            </a>
+
+                            <h4 class="text-sm font-medium text-slate-300 mb-3 border-b border-slate-700 pb-1">History User Pengirim Feedback</h4>
+                            <div class="overflow-y-auto h-[180px] custom-scrollbar pr-2">
+                                <div class="space-y-3">
+                                    <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 shadow-inner flex justify-between items-center">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-8 h-8 rounded-full bg-purple-900/30 text-purple-400 flex items-center justify-center border border-purple-500/30 text-xs"><i class="fas fa-user-graduate"></i></div>
+                                            <div><p class="text-xs font-bold text-slate-200">Alumni TKJ 2025</p><p class="text-[10px] text-slate-500">Hari ini, 09:30 WIB</p></div>
+                                        </div>
+                                        <span class="text-[10px] bg-green-900/30 text-green-400 border border-green-800 px-2 py-1 rounded font-bold">Responden 215</span>
+                                    </div>
+                                    <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 shadow-inner flex justify-between items-center">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-8 h-8 rounded-full bg-blue-900/30 text-blue-400 flex items-center justify-center border border-blue-500/30 text-xs"><i class="fas fa-briefcase"></i></div>
+                                            <div><p class="text-xs font-bold text-slate-200">PT. Telkom (DUDI)</p><p class="text-[10px] text-slate-500">Kemarin, 14:15 WIB</p></div>
+                                        </div>
+                                        <span class="text-[10px] bg-green-900/30 text-green-400 border border-green-800 px-2 py-1 rounded font-bold">Responden 214</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Analisis Sentimen -->
+                        <div class="glass-panel p-6 rounded-xl flex flex-col border border-pink-800/40 bg-slate-900/30">
+                            <h3 class="text-lg font-bold text-white mb-5 flex items-center justify-between">
+                                <span><i class="fas fa-chart-pie text-pink-400 mr-3"></i> Laporan Analisis Sentimen</span>
+                                <button class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded border border-slate-600 transition flex items-center text-slate-300"><i class="fas fa-download mr-1"></i> Unduh Hasil</button>
+                            </h3>
+                            <div class="grid grid-cols-2 gap-4 mb-6">
+                                <div class="bg-slate-950 p-4 rounded-lg border-b-2 border-green-500 shadow-inner flex flex-col items-center justify-center text-center">
+                                    <div class="text-4xl font-bold text-green-400 drop-shadow-md">4.2<span class="text-lg text-slate-600 font-normal">/5</span></div>
+                                    <div class="text-[10px] text-slate-400 mt-2 font-bold uppercase tracking-widest">Indeks Kepuasan</div>
+                                </div>
+                                <div class="bg-slate-950 p-4 rounded-lg border-b-2 border-blue-500 shadow-inner flex flex-col items-center justify-center text-center">
+                                    <div class="text-4xl font-bold text-blue-400 drop-shadow-md">215</div>
+                                    <div class="text-[10px] text-slate-400 mt-2 font-bold uppercase tracking-widest">Total Responden</div>
+                                </div>
+                            </div>
+                            <div class="relative flex-1 w-full min-h-[200px] flex justify-center items-center bg-slate-950 rounded-lg border border-slate-800 shadow-inner p-2"><canvas id="feedbackChart"></canvas></div>
+                        </div>
+
+                        <!-- Hasil Feedback (AI) -->
+                        <div class="glass-panel p-6 rounded-xl border border-emerald-800/40 bg-slate-900/30 col-span-1">
+                            <h3 class="text-lg font-bold text-emerald-400 mb-4 flex items-center"><i class="fas fa-poll text-emerald-400 mr-3"></i> Capaian Hasil Feedback</h3>
+                            <div class="space-y-4">
+                                <div class="bg-slate-950 p-4 rounded-lg border border-slate-800 shadow-inner">
+                                    <div class="flex justify-between items-center mb-2">
+                                        <h4 class="text-sm font-bold text-slate-200">Skala Ketercapaian Implementasi</h4>
+                                        <span class="text-lg font-bold text-emerald-400">82%</span>
+                                    </div>
+                                    <div class="w-full bg-slate-900 rounded-full h-2.5 border border-slate-800 overflow-hidden mb-3">
+                                      <div class="bg-gradient-to-r from-emerald-600 to-emerald-400 h-2.5 rounded-full" style="width: 82%"></div>
+                                    </div>
+                                    <p class="text-xs text-slate-400 leading-relaxed text-justify">
+                                        <i class="fas fa-robot text-emerald-500 mr-1"></i> <b>AI Insight:</b> Implementasi strategi pada program Teaching Factory dan perbaikan fasilitas laboratorium mendapat respon sangat positif dari Dunia Industri dan Siswa. Peringkat adopsi program secara keseluruhan dinilai <b>"Sangat Memuaskan"</b> dan melampaui target RKT.
+                                    </p>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 flex flex-col">
+                                        <span class="text-2xl font-bold text-blue-400 mb-1">Top #1</span>
+                                        <span class="text-[10px] text-slate-400">Program Terfavorit</span>
+                                        <span class="text-xs font-bold text-white mt-1">Teaching Factory (TKJ)</span>
+                                    </div>
+                                    <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 flex flex-col">
+                                        <span class="text-2xl font-bold text-red-400 mb-1">Bottom</span>
+                                        <span class="text-[10px] text-slate-400">Area Perbaikan</span>
+                                        <span class="text-xs font-bold text-white mt-1">Sertifikasi Guru (Otomotif)</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Learning / Rekomendasi (AI) -->
+                        <div class="glass-panel p-6 rounded-xl border border-yellow-800/40 bg-slate-900/30 col-span-1">
+                            <h3 class="text-lg font-bold text-yellow-400 mb-4 flex items-center"><i class="fas fa-lightbulb text-yellow-400 mr-3"></i> Learning & Rekomendasi Masa Depan</h3>
+                            <div class="bg-slate-950 p-4 rounded-lg border border-slate-800 shadow-inner h-full">
+                                <div class="flex items-start gap-3 mb-4 border-b border-slate-800 pb-3">
+                                    <div class="w-8 h-8 rounded bg-red-900/30 text-red-400 flex items-center justify-center shrink-0 border border-red-500/30"><i class="fas fa-exclamation"></i></div>
+                                    <div>
+                                        <h4 class="text-xs font-bold text-white mb-1">Resume Kritik & Kendala</h4>
+                                        <p class="text-[11px] text-slate-400 leading-relaxed">Sebanyak <b>34% responden guru</b> mengeluhkan kurangnya alokasi waktu luang untuk mengikuti program sertifikasi kompetensi karena beban mengajar yang padat.</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start gap-3">
+                                    <div class="w-8 h-8 rounded bg-yellow-900/30 text-yellow-400 flex items-center justify-center shrink-0 border border-yellow-500/30"><i class="fas fa-arrow-up"></i></div>
+                                    <div>
+                                        <h4 class="text-xs font-bold text-white mb-1">Rekomendasi Pembelajaran (Next RKT)</h4>
+                                        <ul class="text-[11px] text-slate-400 leading-relaxed list-disc pl-3 space-y-1">
+                                            <li>Integrasi jadwal *block system* pada kurikulum untuk memfasilitasi waktu sertifikasi guru (Standar Pendidik - C4).</li>
+                                            <li>Eskalasi target MoU dengan industri manufaktur hingga 5 mitra di kuartal berikutnya.</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- VIEW: OUTPUT -->
+                <div id="view-output" class="view-section hidden space-y-6">
+                    <h2 class="text-2xl font-bold mb-4 border-b border-slate-700 pb-2">Generate Output Dokumen</h2>
+                    <p class="text-slate-400 text-sm mb-6">Unduh hasil analisis dan rumusan strategi SIMAKSAW ke dalam format dokumen standar.</p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="glass-panel p-6 rounded-xl flex items-center justify-between hover:bg-slate-800 transition cursor-pointer group border border-slate-700/50 hover:border-red-500/50">
+                            <div><h3 class="font-bold text-slate-200 group-hover:text-red-400 transition">Laporan Hasil Analisis</h3><p class="text-xs text-slate-400 mt-1">Format PDF - Lengkap dengan Chart</p></div>
+                            <i class="fas fa-file-pdf text-4xl text-slate-600 group-hover:text-red-500 transition transform group-hover:scale-110"></i>
+                        </div>
+                        <div class="glass-panel p-6 rounded-xl flex items-center justify-between hover:bg-slate-800 transition cursor-pointer group border border-slate-700/50 hover:border-blue-500/50">
+                            <div><h3 class="font-bold text-slate-200 group-hover:text-blue-400 transition">Strategic Business Plan</h3><p class="text-xs text-slate-400 mt-1">Format Word - Dokumen Perencanaan</p></div>
+                            <i class="fas fa-file-word text-4xl text-slate-600 group-hover:text-blue-500 transition transform group-hover:scale-110"></i>
+                        </div>
+                        <div class="glass-panel p-6 rounded-xl flex items-center justify-between hover:bg-slate-800 transition cursor-pointer group border border-slate-700/50 hover:border-purple-500/50">
+                            <div><h3 class="font-bold text-slate-200 group-hover:text-purple-400 transition">Rancangan Prog. Jangka Menengah</h3><p class="text-xs text-slate-400 mt-1">Format PDF - Proyeksi 4 Tahun</p></div>
+                            <i class="fas fa-project-diagram text-4xl text-slate-600 group-hover:text-purple-500 transition transform group-hover:scale-110"></i>
+                        </div>
+                        <div class="glass-panel p-6 rounded-xl flex items-center justify-between hover:bg-slate-800 transition cursor-pointer group border border-slate-700/50 hover:border-green-500/50">
+                            <div><h3 class="font-bold text-slate-200 group-hover:text-green-400 transition">Rancangan Prog. Jangka Pendek</h3><p class="text-xs text-slate-400 mt-1">Format Excel - RKT Tahunan</p></div>
+                            <i class="fas fa-tasks text-4xl text-slate-600 group-hover:text-green-500 transition transform group-hover:scale-110"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW: DOWNLOAD -->
+                <div id="view-download" class="view-section hidden space-y-6">
+                    <div class="flex items-center gap-3 mb-4 border-b border-slate-700 pb-2">
+                        <i class="fas fa-download text-2xl text-blue-400"></i><h2 class="text-2xl font-bold">Download</h2>
+                    </div>
+                    <p class="text-slate-400 text-sm mb-6">Unduh format standar dokumen kosong yang dibutuhkan untuk diisi dan diunggah kembali ke dalam sistem.</p>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div class="glass-panel p-6 rounded-xl flex flex-col items-center text-center hover:bg-slate-900 transition cursor-pointer group border border-blue-900/50 hover:border-blue-500">
+                            <div class="w-16 h-16 bg-blue-900/30 border border-blue-500/30 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-[0_0_15px_rgba(59,130,246,0.2)] shrink-0"><i class="fas fa-file-excel text-3xl text-blue-400"></i></div>
+                            <h3 class="font-bold text-slate-200 mb-2 text-sm">Data Dapodik</h3>
+                            <p class="text-xs text-slate-400 mb-6 flex-1">Format Excel berisi sheet rekap Profil Sekolah.</p>
+                            <button class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded shadow text-xs w-full font-medium transition"><i class="fas fa-cloud-download-alt mr-2"></i> Unduh .XLSX</button>
+                        </div>
+                        <div class="glass-panel p-6 rounded-xl flex flex-col items-center text-center hover:bg-slate-900 transition cursor-pointer group border border-purple-900/50 hover:border-purple-500">
+                            <div class="w-16 h-16 bg-purple-900/30 border border-purple-500/30 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-[0_0_15px_rgba(168,85,247,0.2)] shrink-0"><i class="fas fa-balance-scale text-3xl text-purple-400"></i></div>
+                            <h3 class="font-bold text-slate-200 mb-2 text-sm">Dokumen SAW</h3>
+                            <p class="text-xs text-slate-400 mb-6 flex-1">Format Excel mengatur Kriteria & Bobot W.</p>
+                            <button class="bg-purple-600 hover:bg-purple-500 text-white px-4 py-2 rounded shadow text-xs w-full font-medium transition"><i class="fas fa-cloud-download-alt mr-2"></i> Unduh .XLSX</button>
+                        </div>
+                        <div class="glass-panel p-6 rounded-xl flex flex-col items-center text-center hover:bg-slate-900 transition cursor-pointer group border border-green-900/50 hover:border-green-500">
+                            <div class="w-16 h-16 bg-green-900/30 border border-green-500/30 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-[0_0_15px_rgba(34,197,94,0.2)] shrink-0"><i class="fas fa-file-word text-3xl text-green-400"></i></div>
+                            <h3 class="font-bold text-slate-200 mb-2 text-sm">Rekomendasi Formulasi</h3>
+                            <p class="text-xs text-slate-400 mb-6 flex-1">Format Word untuk pengisian usulan strategi.</p>
+                            <button class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded shadow text-xs w-full font-medium transition"><i class="fas fa-cloud-download-alt mr-2"></i> Unduh .DOCX</button>
+                        </div>
+                        <div class="glass-panel p-6 rounded-xl flex flex-col items-center text-center hover:bg-slate-900 transition cursor-pointer group border border-cyan-900/50 hover:border-cyan-500">
+                            <div class="w-16 h-16 bg-cyan-900/30 border border-cyan-500/30 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-[0_0_15px_rgba(6,182,212,0.2)] shrink-0"><i class="fas fa-clipboard-check text-3xl text-cyan-400"></i></div>
+                            <h3 class="font-bold text-slate-200 mb-2 text-sm">Dokumen Tindak Lanjut</h3>
+                            <p class="text-xs text-slate-400 mb-6 flex-1">Format untuk melaporkan progress tiap unit.</p>
+                            <button class="bg-cyan-600 hover:bg-cyan-500 text-white px-4 py-2 rounded shadow text-xs w-full font-medium transition"><i class="fas fa-cloud-download-alt mr-2"></i> Unduh .ZIP</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="view-config-ai" class="view-section hidden space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4 border-b border-slate-700 pb-2">
+                        <h2 class="text-2xl font-bold">Konfigurasi & Setting AI</h2>
+                        <span class="bg-yellow-900/30 text-yellow-500 text-xs px-3 py-1.5 rounded-full border border-yellow-700/50 flex items-center w-max shadow-inner"><i class="fas fa-lock mr-2"></i> Akses Khusus Super Admin</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="space-y-6">
+                            <div class="glass-panel p-6 rounded-xl border border-yellow-700/50 bg-gradient-to-br from-slate-900 to-yellow-900/10 shadow-[0_0_20px_rgba(234,179,8,0.05)]">
+                                <h3 class="text-md font-medium mb-2 flex items-center"><i class="fas fa-key text-yellow-500 mr-2"></i> Konfigurasi API Gemini</h3>
+                                <p class="text-sm text-slate-400 mb-4">Masukkan API Key Google Gemini untuk mengaktifkan fitur analisis otomatis pada sistem.</p>
+                                <div class="flex gap-2">
+                                    <input type="password" id="geminiApiKey" placeholder="AIzaSy..." class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white outline-none focus:border-yellow-500 transition shadow-inner">
+                                    <button onclick="saveApiKey()" class="bg-gradient-to-r from-yellow-600 to-amber-600 hover:from-yellow-500 hover:to-amber-500 text-white px-5 py-2.5 rounded-lg text-sm transition shrink-0 font-bold shadow-lg">Simpan</button>
+                                </div>
+                            </div>
+
+                            <div class="glass-panel p-6 rounded-xl border border-orange-700/50 transition bg-slate-900/40">
+                                <div class="flex items-center justify-between mb-4">
+                                    <h3 class="text-md font-medium"><i class="fas fa-book text-orange-400 mr-2"></i> Dokumen Rujukan AI</h3>
+                                    <span class="bg-orange-500/10 text-orange-400 text-[10px] px-2 py-1 rounded border border-orange-500/30">.pdf / .docx</span>
+                                </div>
+                                <p class="text-sm text-slate-400 mb-4">Upload dokumen referensi (pedoman/juknis/peraturan) untuk memandu AI dalam memberikan rekomendasi yang valid.</p>
+                                <input type="file" id="aiRefUpload" onchange="previewDocument(this)" class="block w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-orange-600 file:text-white hover:file:bg-orange-500 cursor-pointer mb-6">
+                                
+                                <div class="border-t border-slate-700/50 pt-4">
+                                    <h4 class="text-sm font-medium text-slate-300 mb-3"><i class="fas fa-list text-orange-400 mr-2"></i> Daftar Dokumen Rujukan AI</h4>
+                                    <div class="overflow-x-auto custom-scrollbar rounded-lg border border-slate-800">
+                                        <table class="w-full text-xs text-left text-slate-300">
+                                            <thead class="bg-slate-900 border-b border-slate-800 text-slate-400 uppercase">
+                                                <tr><th class="px-3 py-2.5">Nama Dokumen</th><th class="px-3 py-2.5 text-center">Status Indexing</th><th class="px-3 py-2.5 text-center">Aksi</th></tr>
+                                            </thead>
+                                            <tbody id="refTableBody" class="divide-y divide-slate-800 bg-slate-950">
+                                                <tr>
+                                                    <td class="px-3 py-2 text-white font-medium flex items-center gap-2"><i class="fas fa-file-pdf text-red-400"></i> Permendiknas_Terkait_8SNP.pdf</td>
+                                                    <td class="px-3 py-2 text-center"><span class="bg-green-900/30 text-green-400 px-2 py-0.5 rounded text-[9px] border border-green-800 font-bold"><i class="fas fa-check-circle mr-1"></i> Terindeks AI</span></td>
+                                                    <td class="px-3 py-2 text-center"><button class="text-slate-500 hover:text-red-500" onclick="this.closest('tr').remove()"><i class="fas fa-trash-alt"></i></button></td>
+                                                </tr>
+                                                <tr>
+                                                    <td class="px-3 py-2 text-white font-medium flex items-center gap-2"><i class="fas fa-file-word text-blue-400"></i> Draft_Referensi_Pola_Rekomendasi.docx</td>
+                                                    <td class="px-3 py-2 text-center"><span class="bg-green-900/30 text-green-400 px-2 py-0.5 rounded text-[9px] border border-green-800 font-bold"><i class="fas fa-check-circle mr-1"></i> Terindeks AI</span></td>
+                                                    <td class="px-3 py-2 text-center"><button class="text-slate-500 hover:text-red-500" onclick="this.closest('tr').remove()"><i class="fas fa-trash-alt"></i></button></td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="glass-panel rounded-xl flex flex-col h-[500px] border border-blue-800/50 relative overflow-hidden bg-slate-900/40 shadow-[0_0_20px_rgba(30,58,138,0.1)]">
+                            <div class="bg-blue-900/20 p-4 border-b border-blue-800/30 flex justify-between items-center shrink-0">
+                                <div>
+                                    <h3 class="font-bold text-blue-400 flex items-center"><i class="fas fa-sliders-h mr-2"></i> Setting AI (System Prompt)</h3>
+                                    <p class="text-[10px] text-slate-400 mt-1">Berikan instruksi batasan, peran, atau gaya bahasa AI.</p>
+                                </div>
+                                <span class="text-[10px] bg-green-950/50 px-2 py-1 rounded border border-green-800/50 text-green-400 font-medium flex items-center shadow-inner"><i class="fas fa-circle text-[8px] mr-1 animate-pulse"></i> Memory Active</span>
+                            </div>
+                            <div id="systemPromptChatBox" class="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-4 bg-slate-950/30">
+                                <div class="flex gap-3">
+                                    <div class="w-8 h-8 rounded-full bg-blue-900/50 border border-blue-500/50 flex items-center justify-center shrink-0 shadow-[0_0_10px_rgba(59,130,246,0.3)]"><i class="fas fa-robot text-blue-400 text-xs"></i></div>
+                                    <div class="bg-slate-800/80 p-3 rounded-lg rounded-tl-none border border-slate-700 text-xs text-slate-300 w-[85%] shadow-md">Halo Super Admin. Saat ini saya diprogram sebagai analis ahli pendidikan vokasi (SMK). Silakan berikan instruksi tambahan, konteks spesifik sekolah, atau batasan respon untuk menyesuaikan hasil analisis SIMAKSAW.</div>
+                                </div>
+                                 <div class="flex gap-3 justify-end">
+                                    <div class="bg-blue-600/20 p-3 rounded-lg rounded-tr-none border border-blue-500/30 text-xs text-slate-200 w-[85%] text-right shadow-md">Selalu gunakan bahasa formal namun mudah dipahami. Jangan berikan rekomendasi di luar konteks 8 Standar Nasional Pendidikan (SNP). Fokuskan saran pada Rencana Kerja Tahunan (RKT).</div>
+                                     <div class="w-8 h-8 rounded-full bg-slate-700 border border-slate-500 flex items-center justify-center shrink-0"><i class="fas fa-user-shield text-slate-300 text-xs"></i></div>
+                                </div>
+                                <div class="flex gap-3">
+                                    <div class="w-8 h-8 rounded-full bg-blue-900/50 border border-blue-500/50 flex items-center justify-center shrink-0 shadow-[0_0_10px_rgba(59,130,246,0.3)]"><i class="fas fa-robot text-blue-400 text-xs"></i></div>
+                                    <div class="bg-slate-800/80 p-3 rounded-lg rounded-tl-none border border-slate-700 text-xs text-slate-300 w-[85%] shadow-md">Dimengerti. <i>System Instructions</i> telah diperbarui dan tersimpan di memori.</div>
+                                </div>
+                            </div>
+                            <div class="p-3 border-t border-slate-800 bg-slate-950 shrink-0">
+                                <form onsubmit="sendSystemPrompt(event)" class="flex gap-2">
+                                    <input type="text" id="promptInput" placeholder="Ketik instruksi batasan AI di sini..." class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-blue-500 transition shadow-inner" required>
+                                    <button type="submit" class="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white px-4 py-2 rounded-lg flex items-center justify-center transition shadow-lg shrink-0 transform hover:-translate-y-0.5"><i class="fas fa-paper-plane sm:mr-1"></i> <span class="hidden sm:inline text-xs font-bold">Kirim Perintah</span></button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="view-user-management" class="view-section hidden space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4 border-b border-slate-700 pb-2">
+                        <h2 class="text-2xl font-bold">Manajemen Pengguna</h2>
+                        <span class="bg-red-900/30 text-red-500 text-xs px-3 py-1.5 rounded-full border border-red-700/50 flex items-center"><i class="fas fa-shield-alt mr-2"></i> Akses Khusus Super Admin</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="glass-panel p-6 rounded-xl border border-slate-700/50 bg-slate-900/30 col-span-1 h-fit">
+                            <h3 class="text-md font-bold text-white mb-4 flex items-center"><i class="fas fa-user-plus text-blue-400 mr-2"></i> Tambah Pengguna Baru</h3>
+                            <form onsubmit="addUser(event)" class="space-y-4">
+                                <div>
+                                    <label class="block text-sm text-slate-300 mb-1 font-medium">Jenis User (Level)</label>
+                                    <select id="newUserLevel" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-blue-500" required>
+                                        <option value="">-- Pilih Level Akses --</option>
+                                        <option value="Kepala Sekolah">Kepala Sekolah</option>
+                                        <option value="Operator Sekolah">Operator Sekolah</option>
+                                        <option value="Tim Manajemen L1 (Wakasek)">Tim Manajemen Level 1 (Wakasek)</option>
+                                        <option value="Tim Manajemen L2">Tim Manajemen Level 2 (Kajur, Ka TU)</option>
+                                        <option value="Guru & Siswa">Guru dan Siswa</option>
+                                        <option value="Stakeholder">Stakeholder (DUDI / Disdik)</option>
+                                        <option value="Masyarakat Umum">Masyarakat Umum</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm text-slate-300 mb-1 font-medium">Nama Lengkap</label>
+                                    <input type="text" id="newUserName" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-blue-500" placeholder="Nama Lengkap" required>
+                                </div>
+                                <div>
+                                    <label class="block text-sm text-slate-300 mb-1 font-medium">ID Pengguna (Username)</label>
+                                    <input type="text" id="newUserId" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-blue-500" placeholder="Username" required>
+                                </div>
+                                <div>
+                                    <label class="block text-sm text-slate-300 mb-1 font-medium">Kata Sandi</label>
+                                    <div class="relative">
+                                        <input type="password" id="newUserPass" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-sm text-white outline-none focus:border-blue-500" placeholder="••••••••" required>
+                                        <button type="button" onclick="togglePasswordVisibility('newUserPass')" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-300"><i class="fas fa-eye"></i></button>
+                                    </div>
+                                </div>
+                                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white py-2.5 rounded-lg text-sm font-bold shadow">Simpan & Buat Akun</button>
+                            </form>
+                        </div>
+
+                        <div class="glass-panel p-6 rounded-xl border border-slate-700/50 bg-slate-900/30 col-span-1 lg:col-span-2 flex flex-col h-[520px]">
+                            <h3 class="text-md font-bold text-white mb-4 flex items-center justify-between">
+                                <span><i class="fas fa-users text-purple-400 mr-2"></i> Daftar Pengguna Terdaftar</span>
+                            </h3>
+                            <div class="overflow-y-auto custom-scrollbar rounded-lg border border-slate-800 flex-1">
+                                <table class="w-full text-sm text-left text-slate-300">
+                                    <thead class="text-xs text-slate-400 uppercase bg-slate-900 sticky top-0">
+                                        <tr><th class="px-4 py-3">Informasi Pengguna</th><th class="px-4 py-3">Level Akses</th><th class="px-4 py-3 text-center">Status</th><th class="px-4 py-3 text-center">Aksi</th></tr>
+                                    </thead>
+                                    <tbody id="userTableBody" class="divide-y divide-slate-800 bg-slate-950"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script>
+        let charts = {};
+
+        const userAccounts = {
+            "Super Admin": { id: "admin", pass: "admin123", name: "Rajiman" },
+            "Kepala Sekolah": { id: "kepsek", pass: "kepsek123", name: "Drs. H. Ahmad, M.Pd" },
+            "Operator Sekolah": { id: "operator", pass: "op123", name: "Andi Saputra, S.Kom" },
+            "Tim Manajemen L1 (Wakasek)": { id: "wakasek", pass: "waka123", name: "Dra. Siti Aminah" },
+            "Tim Manajemen L2": { id: "kajur", pass: "kajur123", name: "Ir. Hendra" },
+            "Guru & Siswa": { id: "guru", pass: "guru123", name: "Rina Melati, S.Pd" },
+            "Stakeholder": { id: "dudi", pass: "dudi123", name: "PT. Telkom Area Palu" },
+            "Masyarakat Umum": { id: "tamu", pass: "tamu123", name: "Tamu / Masyarakat" }
+        };
+
+        function showMessageBox(title, message, isSuccess) {
+            const modal = document.getElementById('messageBox');
+            const content = document.getElementById('messageBoxContent');
+            const icon = document.getElementById('messageBoxIcon');
+            const titleEl = document.getElementById('messageBoxTitle');
+            const textEl = document.getElementById('messageBoxText');
+            
+            modal.classList.remove('hidden');
+            setTimeout(() => content.classList.remove('scale-95'), 10);
+            
+            titleEl.innerText = title;
+            textEl.innerText = message;
+            
+            if (isSuccess) {
+                icon.className = 'w-16 h-16 rounded-full flex items-center justify-center mb-4 text-3xl bg-green-900/30 text-green-400 border border-green-500/50 shadow-[0_0_15px_rgba(34,197,94,0.3)]';
+                icon.innerHTML = '<i class="fas fa-check"></i>';
+            } else {
+                icon.className = 'w-16 h-16 rounded-full flex items-center justify-center mb-4 text-3xl bg-red-900/30 text-red-400 border border-red-500/50 shadow-[0_0_15px_rgba(239,68,68,0.3)]';
+                icon.innerHTML = '<i class="fas fa-times"></i>';
+            }
+        }
+
+        function closeMessageBox() {
+            const modal = document.getElementById('messageBox');
+            const content = document.getElementById('messageBoxContent');
+            content.classList.add('scale-95');
+            setTimeout(() => modal.classList.add('hidden'), 300);
+        }
+
+        function syncData() {
+            const isSuccess = Math.random() > 0.1;
+            if (isSuccess) {
+                showMessageBox('Sinkronisasi Berhasil', 'Selamat! Proses Sinkron data berhasil. Data sudah bisa dianalsis', true);
+                document.getElementById('panel-kriteria-bobot')?.classList.remove('hidden');
+            } else {
+                showMessageBox('Sinkronisasi Gagal', 'Mohon Maaf! Proses Sinkron data gagal. Cek apakah sudah divalidasi dan apakah dokumen sudah sesuai.', false);
+            }
+        }
+
+        function executeSAW() {
+            const btn = document.querySelector('button[onclick="executeSAW()"]');
+            let originalHTML = '';
+            if (btn) {
+                originalHTML = btn.innerHTML;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Memproses...';
+            }
+
+            setTimeout(() => {
+                if (btn) btn.innerHTML = originalHTML;
+                const isSuccess = Math.random() > 0.1;
+                
+                if (isSuccess) {
+                    showMessageBox('Analisis SAW Sukses', 'Selamat! Analisis Simple Additive Weighting berhasil dilaksanakan', true);
+                    const emptyState = document.getElementById('sawEmptyState');
+                    const resultData = document.getElementById('sawResultData');
+                    if (emptyState && resultData) {
+                        emptyState.classList.add('hidden');
+                        resultData.classList.remove('hidden');
+                    }
+                } else {
+                    showMessageBox('Analisis SAW Gagal', 'Mohon Maaf! Analisis Simple Additive Weighting gagal dilaksanakan, periksa kembali kelengkapan input data anda!', false);
+                }
+            }, 800);
+        }
+
+        function toggleDemoAccounts() {
+            document.getElementById('demoAccounts').classList.toggle('hidden');
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const level = document.getElementById('userLevel').value;
+            const inputId = document.getElementById('userId').value;
+            const inputPass = document.getElementById('userPass').value;
+            const errorMsg = document.getElementById('loginError');
+            
+            if (userAccounts[level] && userAccounts[level].id === inputId && userAccounts[level].pass === inputPass) {
+                errorMsg.classList.add('hidden');
+                document.getElementById('displayUserName').innerText = userAccounts[level].name;
+                document.getElementById('displayUserLevel').innerText = level;
+                
+                const navConfigAi = document.getElementById('nav-config-ai');
+                const navUserMgmt = document.getElementById('nav-user-management');
+                const sectionPengaturan = document.getElementById('section-pengaturan');
+                
+                if (level === "Super Admin") {
+                    sectionPengaturan.style.display = "block";
+                    navConfigAi.style.display = "flex";
+                    navUserMgmt.style.display = "flex";
+                } else {
+                    sectionPengaturan.style.display = "none";
+                    navConfigAi.style.display = "none";
+                    navUserMgmt.style.display = "none";
+                }
+                
+                const rekUserEl = document.getElementById('rekomendasiUser');
+                if(rekUserEl) rekUserEl.value = `${userAccounts[level].name} - ${level}`;
+                
+                document.getElementById('userAvatar').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(userAccounts[level].name)}&background=3b82f6&color=fff&bold=true`;
+
+                const loginPage = document.getElementById('login-page');
+                loginPage.style.opacity = '0';
+                
+                setTimeout(() => {
+                    loginPage.classList.add('hidden');
+                    const app = document.getElementById('app-container');
+                    app.classList.remove('hidden');
+                    setTimeout(() => { 
+                        app.style.opacity = '1'; 
+                        try { initAllCharts(); renderUserTable(); } catch(err) { console.error(err); }
+                    }, 100);
+                }, 500);
+            } else {
+                errorMsg.classList.remove('hidden');
+            }
+        }
+
+        function logout() {
+            document.getElementById('app-container').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('app-container').classList.add('hidden');
+                const login = document.getElementById('login-page');
+                login.classList.remove('hidden');
+                login.style.opacity = '1';
+                document.getElementById('userId').value = '';
+                document.getElementById('userPass').value = '';
+                switchView('dashboard');
+            }, 500);
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('mobile-overlay');
+            sidebar.classList.toggle('-translate-x-full');
+            overlay.classList.toggle('hidden');
+        }
+
+        function switchView(viewId) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById('view-' + viewId)?.classList.remove('hidden');
+            document.getElementById('nav-' + viewId)?.classList.add('active');
+            
+            const titles = {
+                'dashboard': 'Dashboard Utama', 'input': 'Manajemen Data Input', 'scanning': 'Environmental Scanning',
+                'formulation': 'Strategy Formulation', 'implementation': 'Implementasi Formulasi Strategi',
+                'evaluation': 'Evaluation & Control', 'feedback': 'Feedback & Learning',
+                'output': 'Output Laporan', 'download': 'Download', 'config-ai': 'Konfigurasi & Setting AI', 'user-management': 'Manajemen Pengguna'
+            };
+            document.getElementById('pageTitle').innerText = titles[viewId] || 'SIMAKSAW-SMK';
+
+            if(window.innerWidth < 768) { toggleSidebar(); }
+        }
+
+        function previewDocument(input) {
+            if (input.files && input.files[0]) {
+                const fileName = input.files[0].name;
+                const tbody = document.getElementById('refTableBody');
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-900/50 transition bg-green-900/20";
+                
+                let icon = "fa-file-alt";
+                if(fileName.endsWith('.pdf')) icon = "fa-file-pdf";
+                else if(fileName.endsWith('.docx') || fileName.endsWith('.doc')) icon = "fa-file-word";
+                else if(fileName.endsWith('.xlsx') || fileName.endsWith('.csv')) icon = "fa-file-excel";
+                
+                tr.innerHTML = `
+                    <td class="px-3 py-2 text-white font-medium flex items-center gap-2"><i class="fas ${icon} text-slate-400"></i> ${fileName}</td>
+                    <td class="px-3 py-2 text-center"><span class="bg-yellow-900/30 text-yellow-400 px-2 py-0.5 rounded text-[9px] border border-yellow-800 font-bold">Indexing...</span></td>
+                    <td class="px-3 py-2 text-center"><button class="text-slate-500 hover:text-red-500" onclick="this.closest('tr').remove()"><i class="fas fa-trash-alt"></i></button></td>
+                `;
+                tbody.prepend(tr);
+                setTimeout(() => {
+                    tr.classList.remove('bg-green-900/20');
+                    tr.querySelector('td:nth-child(2)').innerHTML = '<span class="bg-green-900/30 text-green-400 px-2 py-0.5 rounded text-[9px] border border-green-800 font-bold"><i class="fas fa-check-circle mr-1"></i> Terindeks AI</span>';
+                }, 1500);
+                input.value = '';
+            }
+        }
+
+        function saveApiKey() {
+            const btn = document.querySelector('button[onclick="saveApiKey()"]');
+            btn.innerHTML = '<i class="fas fa-check"></i> Tersimpan';
+            btn.classList.replace('from-yellow-600', 'from-green-600');
+            btn.classList.replace('to-amber-600', 'to-emerald-600');
+            setTimeout(() => {
+                btn.innerHTML = 'Simpan';
+                btn.classList.replace('from-green-600', 'from-yellow-600');
+                btn.classList.replace('to-emerald-600', 'to-amber-600');
+            }, 2000);
+        }
+
+        function sendSystemPrompt(e) {
+            e.preventDefault();
+            const input = document.getElementById('promptInput');
+            const chatBox = document.getElementById('systemPromptChatBox');
+            const text = input.value.trim();
+            if(!text) return;
+            
+            chatBox.innerHTML += `
+                <div class="flex gap-3 justify-end animate-[pulse_0.5s_ease-out_1]">
+                    <div class="bg-blue-600/20 p-3 rounded-lg rounded-tr-none border border-blue-500/30 text-xs text-slate-200 w-[85%] text-right shadow-md">${text}</div>
+                     <div class="w-8 h-8 rounded-full bg-slate-700 border border-slate-500 flex items-center justify-center shrink-0"><i class="fas fa-user-shield text-slate-300 text-xs"></i></div>
+                </div>`;
+            input.value = '';
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            setTimeout(() => {
+                chatBox.innerHTML += `
+                    <div class="flex gap-3 animate-[pulse_0.5s_ease-out_1]">
+                        <div class="w-8 h-8 rounded-full bg-blue-900/50 border border-blue-500/50 flex items-center justify-center shrink-0 shadow-[0_0_10px_rgba(59,130,246,0.3)]"><i class="fas fa-check text-green-400 text-xs"></i></div>
+                        <div class="bg-slate-800/80 p-3 rounded-lg rounded-tl-none border border-green-700/50 text-xs text-green-400 w-[85%] shadow-md">Instruksi sistem berhasil ditambahkan ke memori. Konteks saya telah diperbarui.</div>
+                    </div>`;
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }, 1000);
+        }
+
+        function renderUserTable() {
+            const tbody = document.getElementById('userTableBody');
+            if(!tbody) return;
+            tbody.innerHTML = '';
+            for (const [level, data] of Object.entries(userAccounts)) {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-900/50 transition">
+                        <td class="px-4 py-3"><div class="font-bold text-white">${data.name}</div><div class="text-[10px] text-slate-500 font-mono">@${data.id}</div></td>
+                        <td class="px-4 py-3"><span class="bg-slate-900 text-slate-300 px-2 py-1 rounded text-[10px] border border-slate-700">${level}</span></td>
+                        <td class="px-4 py-3 text-center"><span class="text-green-400 text-xs font-bold"><i class="fas fa-circle text-[8px] mr-1"></i> Aktif</span></td>
+                        <td class="px-4 py-3 text-center flex justify-center gap-2">
+                            <button class="bg-blue-600/20 text-blue-400 border border-blue-500/50 hover:bg-blue-600 hover:text-white px-2 py-1 rounded text-xs"><i class="fas fa-key"></i></button>
+                            <button class="bg-red-600/20 text-red-400 border border-red-500/50 hover:bg-red-600 hover:text-white px-2 py-1 rounded text-xs"><i class="fas fa-trash-alt"></i></button>
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        function addUser(e) {
+            e.preventDefault();
+            const level = document.getElementById('newUserLevel').value;
+            const name = document.getElementById('newUserName').value;
+            const id = document.getElementById('newUserId').value;
+            const pass = document.getElementById('newUserPass').value;
+            
+            userAccounts[level] = { id: id, pass: pass, name: name };
+            renderUserTable();
+            showMessageBox('Berhasil', `Akun pengguna ${name} (${level}) berhasil dibuat!`, true);
+            e.target.reset();
+        }
+
+        function togglePasswordVisibility(id) {
+            const input = document.getElementById(id);
+            const icon = input.nextElementSibling.querySelector('i');
+            if (input.type === "password") {
+                input.type = "text";
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = "password";
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+
+        function analyzeFeedbackAI() {
+            const btn = document.getElementById('btnAnalisisFeedback');
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Menganalisis Database...';
+            
+            setTimeout(() => {
+                showMessageBox('Analisis Selesai', 'AI telah selesai memproses 215 data feedback responden. Hasil metrik capaian dan narasi rekomendasi pembelajaran telah diperbarui.', true);
+                btn.innerHTML = '<i class="fas fa-check mr-2"></i> Analisis Selesai';
+                btn.classList.replace('from-purple-600', 'from-green-600');
+                btn.classList.replace('to-pink-600', 'to-emerald-600');
+                
+                setTimeout(() => {
+                    btn.innerHTML = originalHTML;
+                    btn.classList.replace('from-green-600', 'from-purple-600');
+                    btn.classList.replace('to-emerald-600', 'to-pink-600');
+                }, 3000);
+            }, 2000);
+        }
+
+        function initAllCharts() {
+            Chart.defaults.color = '#94a3b8';
+            Chart.defaults.font.family = 'Inter';
+
+            // SAW Chart - Dashboard
+            const ctxSaw = document.getElementById('sawChart');
+            if(ctxSaw) {
+                if(charts.saw) charts.saw.destroy();
+                charts.saw = new Chart(ctxSaw, {
+                    type: 'bar',
+                    data: { labels: ['TKJ', 'Akuntansi', 'Multimedia', 'Perhotelan', 'Pemasaran', 'Otomotif'], datasets: [{ label: 'Preferensi', data: [0.87, 0.82, 0.75, 0.68, 0.65, 0.60], backgroundColor: ['#3b82f6', '#a855f7', '#10b981', '#f59e0b', '#ec4899', '#ef4444'], borderWidth: 0, borderRadius: 6 }] },
+                    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 1, grid: { color: 'rgba(255,255,255,0.05)' } }, x: { grid: { display: false } } }, plugins: { legend: { display: false } } }
+                });
+            }
+
+            // SAW Chart - Env Scanning
+            const ctxSawEnv = document.getElementById('sawChartEnv');
+            if(ctxSawEnv) {
+                if(charts.sawEnv) charts.sawEnv.destroy();
+                charts.sawEnv = new Chart(ctxSawEnv, {
+                    type: 'bar',
+                    data: { labels: ['TKJ', 'Akuntansi', 'Multimedia', 'Perhotelan', 'Pemasaran', 'Otomotif'], datasets: [{ label: 'Preferensi', data: [0.87, 0.82, 0.75, 0.68, 0.65, 0.60], backgroundColor: ['#3b82f6', '#a855f7', '#10b981', '#f59e0b', '#ec4899', '#ef4444'], borderWidth: 0, borderRadius: 6 }] },
+                    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 1, grid: { color: 'rgba(255,255,255,0.05)' } }, x: { grid: { display: false } } }, plugins: { legend: { display: false } } }
+                });
+            }
+
+            // SWOT Chart - Dashboard
+            const ctxSwot = document.getElementById('swotChart');
+            if(ctxSwot) {
+                if(charts.swot) charts.swot.destroy();
+                charts.swot = new Chart(ctxSwot, {
+                    type: 'radar',
+                    data: { labels: ['Sarpras', 'SDM (Guru)', 'Kurikulum', 'Kemitraan', 'Keuangan', 'Manajemen'], datasets: [{ label: 'Kondisi (%)', data: [85, 60, 75, 80, 70, 75], backgroundColor: 'rgba(168, 85, 247, 0.2)', borderColor: 'rgba(168, 85, 247, 1)', pointBackgroundColor: 'rgba(168, 85, 247, 1)', pointBorderColor: '#fff', borderWidth: 2 }] },
+                    options: { responsive: true, maintainAspectRatio: false, scales: { r: { angleLines: { color: 'rgba(255,255,255,0.1)' }, grid: { color: 'rgba(255,255,255,0.1)' }, pointLabels: { color: '#cbd5e1', font: { size: 10 } }, ticks: { display: false, min: 0, max: 100 } } }, plugins: { legend: { display: false } } }
+                });
+            }
+
+            // SWOT Chart - Env Scanning
+            const ctxSwotEnv = document.getElementById('swotChartEnv');
+            if(ctxSwotEnv) {
+                if(charts.swotEnv) charts.swotEnv.destroy();
+                charts.swotEnv = new Chart(ctxSwotEnv, {
+                    type: 'radar',
+                    data: { labels: ['Sarpras', 'SDM (Guru)', 'Kurikulum', 'Kemitraan', 'Keuangan', 'Manajemen'], datasets: [{ label: 'Kondisi (%)', data: [85, 60, 75, 80, 70, 75], backgroundColor: 'rgba(168, 85, 247, 0.2)', borderColor: 'rgba(168, 85, 247, 1)', pointBackgroundColor: 'rgba(168, 85, 247, 1)', pointBorderColor: '#fff', borderWidth: 2 }] },
+                    options: { responsive: true, maintainAspectRatio: false, scales: { r: { angleLines: { color: 'rgba(255,255,255,0.1)' }, grid: { color: 'rgba(255,255,255,0.1)' }, pointLabels: { color: '#cbd5e1', font: { size: 10 } }, ticks: { display: false, min: 0, max: 100 } } }, plugins: { legend: { display: false } } }
+                });
+            }
+
+            // Evaluation Chart
+            const ctxEval = document.getElementById('evalChart');
+            if(ctxEval) {
+                if(charts.eval) charts.eval.destroy();
+                charts.eval = new Chart(ctxEval, {
+                    type: 'bar',
+                    data: { labels: ['Tim Kurikulum', 'Tim Kesiswaan', 'Tim Sarpras', 'Tim Hubin'], datasets: [{ label: 'Progress (%)', data: [45, 60, 15, 0], backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444'], borderWidth: 0, borderRadius: 4 }] },
+                    options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', scales: { x: { beginAtZero: true, max: 100, grid: { color: 'rgba(255,255,255,0.05)' } }, y: { ticks: { color: '#e2e8f0', font: { weight: 'bold', size: 11 } }, grid: { display: false } } }, plugins: { legend: { display: false } } }
+                });
+            }
+
+            // Feedback Chart
+            const ctxFeedback = document.getElementById('feedbackChart');
+            if(ctxFeedback) {
+                if(charts.feedback) charts.feedback.destroy();
+                charts.feedback = new Chart(ctxFeedback, {
+                    type: 'doughnut',
+                    data: { labels: ['Puas / Sangat Puas', 'Cukup (Netral)', 'Kurang / Sangat Kurang'], datasets: [{ data: [65, 25, 10], backgroundColor: ['#22c55e', '#eab308', '#ef4444'], borderColor: '#020617', borderWidth: 3, hoverOffset: 4 }] },
+                    options: { responsive: true, maintainAspectRatio: false, cutout: '75%', plugins: { legend: { position: 'right', labels: { color: '#cbd5e1', font: { size: 11 }, padding: 15 } } } }
+                });
+            }
+        }
+    </script>
+</body>
+</html>
